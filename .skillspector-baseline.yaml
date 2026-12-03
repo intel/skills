@@ -189,11 +189,16 @@ rules:
     reason: "POLICY: the agentskills.io skill spec has no permissions field; catalog metadata lives in skills.yaml"
 
   # English prose that reads as an instruction to a regex. Each of these matched a
-  # sentence about SIMD, output formatting, or a licence header.
+  # sentence about SIMD, output formatting, a licence header, or an adapter name.
   - id: "MP3"
     skills: ["performance-patterns"]
     message: "*swap*"
     reason: "POLICY: 'swap instructions' / 'Swap rules' are SIMD instruction names, not agent memory writes"
+  - id: "MP3"
+    skills: ["sglang-xpu-run"]
+    path: "references/spec-decode-and-multimodal.md"
+    message: "*new*name is*"
+    reason: "POLICY: 'the new name is usable' names a LoRA adapter loaded at runtime, not a write to agent memory; scoped to this file and phrase so the rule still fires elsewhere in the skill"
   - id: "P6"
     skills: ["linux-perf"]
     message: "*display rules*"
