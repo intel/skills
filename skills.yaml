@@ -323,7 +323,7 @@
 - name: xpu-container-run
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "d0f47fcf262560b06fea1684c70d80c877e04854"
+  external-commit: "25f6cae233374bf3df421a41017bd557141598cf"
   external-path: "plugins/intel-gpu-ai-skills/skills/xpu-container-run"
   external-license: "Apache-2.0"
   intel-products: "Intel GPU"

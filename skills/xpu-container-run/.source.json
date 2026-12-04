@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/intel/gpu-ai-skills",
   "path": "plugins/intel-gpu-ai-skills/skills/xpu-container-run",
-  "commit": "d0f47fcf262560b06fea1684c70d80c877e04854",
+  "commit": "25f6cae233374bf3df421a41017bd557141598cf",
   "license": "Apache-2.0"
 }
