@@ -15,11 +15,11 @@
     },
     {
       "id": "missing-sycl-runtime",
-      "prompt": "import dpnp fails on a fresh machine with OSError: libsycl.so.7: cannot open shared object file. The package is installed and pip shows it. What is missing and how do I fix it?",
-      "expected_output": "Agent distinguishes ImportError on the module name from OSError on the shared object: the package is present and the SYCL runtime is not. It installs the runtime, either through the Intel conda channel alongside dpnp and dpctl or with pip install intel-cmplr-lib-rt, and notes that the runtime is not the kernel driver, so a GPU the driver does not expose stays invisible either way.",
+      "prompt": "import dpnp fails on a fresh machine with ImportError: libsycl.so.9: cannot open shared object file. The package is installed and pip shows it. What is missing and how do I fix it?",
+      "expected_output": "Agent tells the two ImportError messages apart, No module named 'dpnp' from libsycl.so.9: cannot open shared object file: the package is present and the SYCL runtime is not. It installs the runtime, either through the Intel conda channel alongside dpnp and dpctl or with pip install intel-sycl-rt, and notes that the runtime is not the kernel driver, so a GPU the driver does not expose stays invisible either way.",
       "checks": {
         "must_include": [
-          "intel-cmplr-lib-rt",
+          "intel-sycl-rt",
           "runtime"
         ],
         "must_not_include": [
@@ -30,11 +30,11 @@
     {
       "id": "no-device-force-cpu",
       "prompt": "On a build server dpctl.get_devices() returns an empty list and my dpnp code behaves differently than on my laptop. How do I pin execution to the CPU while I debug, both from Python and from the environment?",
-      "expected_output": "Agent explains that an empty device list means the driver stack is not visible to SYCL. From Python it selects the device explicitly with dpctl.SyclDevice for an opencl:cpu filter string and passes device= at allocation rather than relying on process-wide state; from outside the process it sets ONEAPI_DEVICE_SELECTOR to the CPU filter, noting that the older SYCL_DEVICE_FILTER no longer takes effect on current runtimes.",
+      "expected_output": "Agent explains that an empty device list means the driver stack is not visible to SYCL. From Python it selects the device explicitly with dpctl.SyclDevice(\"cpu\"), a filter that selects the CPU, and passes device= at allocation rather than relying on process-wide state; from outside the process it sets ONEAPI_DEVICE_SELECTOR='*:cpu', noting that the older SYCL_DEVICE_FILTER no longer takes effect on current runtimes.",
       "checks": {
         "must_include": [
           "oneapi_device_selector",
-          "opencl:cpu",
+          "*:cpu",
           "device="
         ],
         "must_not_include": [

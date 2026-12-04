@@ -220,7 +220,7 @@
 - name: model-can-it-fit
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "0b4fafd09c5eb4cc5daf532d915ef5984a919775"
+  external-commit: "92c025a0df9ac5df51be3582bc0485bc7e6adc57"
   external-path: "plugins/intel-gpu-ai-skills/skills/model-can-it-fit"
   external-license: "Apache-2.0"
   intel-products: "Intel GPU"
@@ -230,7 +230,7 @@
 - name: model-config-recommend
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "e7d07772c32825ce749c1e3459b9cd80bd1d4da2"
+  external-commit: "92c025a0df9ac5df51be3582bc0485bc7e6adc57"
   external-path: "plugins/intel-gpu-ai-skills/skills/model-config-recommend"
   external-license: "Apache-2.0"
   intel-products: "Intel GPU"
@@ -240,7 +240,7 @@
 - name: sglang-xpu-bench
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "31534d956d9cb5f548fb8f36c767f1494a559fbb"
+  external-commit: "25f6cae233374bf3df421a41017bd557141598cf"
   external-path: "plugins/intel-gpu-ai-skills/skills/sglang-xpu-bench"
   external-license: "Apache-2.0"
   intel-products: "Intel GPU"
@@ -250,7 +250,7 @@
 - name: sglang-xpu-run
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "31534d956d9cb5f548fb8f36c767f1494a559fbb"
+  external-commit: "25f6cae233374bf3df421a41017bd557141598cf"
   external-path: "plugins/intel-gpu-ai-skills/skills/sglang-xpu-run"
   external-license: "Apache-2.0"
   # Level Zero dropped on purpose: runtime detail, not a catalog product facet.
@@ -261,7 +261,7 @@
 - name: torch-xpu-bench
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "0b4fafd09c5eb4cc5daf532d915ef5984a919775"
+  external-commit: "6e7bce819e2e44a4aac692b0a49253f39c0f6957"
   external-path: "plugins/intel-gpu-ai-skills/skills/torch-xpu-bench"
   external-license: "Apache-2.0"
   intel-products: "Intel GPU"
@@ -291,7 +291,7 @@
 - name: vllm-xpu-bench
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "0b4fafd09c5eb4cc5daf532d915ef5984a919775"
+  external-commit: "6e7bce819e2e44a4aac692b0a49253f39c0f6957"
   external-path: "plugins/intel-gpu-ai-skills/skills/vllm-xpu-bench"
   external-license: "Apache-2.0"
   intel-products: "Intel GPU"
@@ -301,7 +301,7 @@
 - name: vllm-xpu-profile
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "0b4fafd09c5eb4cc5daf532d915ef5984a919775"
+  external-commit: "6e7bce819e2e44a4aac692b0a49253f39c0f6957"
   external-path: "plugins/intel-gpu-ai-skills/skills/vllm-xpu-profile"
   external-license: "Apache-2.0"
   # Empty by construction, see the note above: upstream's description names the
@@ -313,7 +313,7 @@
 - name: vllm-xpu-run
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "0b4fafd09c5eb4cc5daf532d915ef5984a919775"
+  external-commit: "6e7bce819e2e44a4aac692b0a49253f39c0f6957"
   external-path: "plugins/intel-gpu-ai-skills/skills/vllm-xpu-run"
   external-license: "Apache-2.0"
   intel-products: "Intel GPU"
@@ -323,7 +323,7 @@
 - name: xpu-container-run
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "31534d956d9cb5f548fb8f36c767f1494a559fbb"
+  external-commit: "25f6cae233374bf3df421a41017bd557141598cf"
   external-path: "plugins/intel-gpu-ai-skills/skills/xpu-container-run"
   external-license: "Apache-2.0"
   intel-products: "Intel GPU"
@@ -344,7 +344,7 @@
 - name: xpu-discover
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "e7d07772c32825ce749c1e3459b9cd80bd1d4da2"
+  external-commit: "92c025a0df9ac5df51be3582bc0485bc7e6adc57"
   external-path: "plugins/intel-gpu-ai-skills/skills/xpu-discover"
   external-license: "Apache-2.0"
   intel-products: "Intel GPU"
@@ -365,7 +365,7 @@
 - name: xpu-port
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "0b4fafd09c5eb4cc5daf532d915ef5984a919775"
+  external-commit: "f7ccdae0721c0039519cbd5b57613e7e595a287b"
   external-path: "plugins/intel-gpu-ai-skills/skills/xpu-port"
   external-license: "Apache-2.0"
   # Empty by construction, see the note above: upstream's description says XPU
@@ -377,7 +377,7 @@
 - name: xpu-profile-unitrace
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "31534d956d9cb5f548fb8f36c767f1494a559fbb"
+  external-commit: "25f6cae233374bf3df421a41017bd557141598cf"
   external-path: "plugins/intel-gpu-ai-skills/skills/xpu-profile-unitrace"
   external-license: "Apache-2.0"
   # oneCCL dropped on purpose: library detail, not a catalog product facet.
@@ -398,7 +398,7 @@
 - name: xpu-system-setup
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "31534d956d9cb5f548fb8f36c767f1494a559fbb"
+  external-commit: "92c025a0df9ac5df51be3582bc0485bc7e6adc57"
   external-path: "plugins/intel-gpu-ai-skills/skills/xpu-system-setup"
   external-license: "Apache-2.0"
   # Level Zero / Arc Pro dropped on purpose: covered by Intel GPU; Level Zero is
@@ -476,3 +476,30 @@
   external-path: "skills/getitune/getitune-optimizing-a-model"
   external-license: "Apache-2.0"
   intel-products: "Geti, getitune, OpenVINO"
+
+# Written here. ESIMD kernel programming for Intel Xe2 GPUs: base API, 2D block and
+# gather/scatter memory access, shared local memory, and XMX DPAS operand patterns.
+- name: esimd-base
+  maintainer: "benjaminum"
+  intel-products: "Intel GPU"
+  intel-hw-class: "gpu"
+
+- name: esimd-lsc-2d-gather-scatter
+  maintainer: "benjaminum"
+  intel-products: "Intel GPU"
+  intel-hw-class: "gpu"
+
+- name: esimd-lsc-slm
+  maintainer: "benjaminum"
+  intel-products: "Intel GPU"
+  intel-hw-class: "gpu"
+
+- name: xe2-dpas-patterns
+  maintainer: "benjaminum"
+  intel-products: "Intel GPU"
+  intel-hw-class: "gpu"
+
+- name: xe2-nbarrier-pipelining
+  maintainer: "benjaminum"
+  intel-products: "Intel GPU"
+  intel-hw-class: "gpu"

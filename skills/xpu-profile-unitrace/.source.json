@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/intel/gpu-ai-skills",
   "path": "plugins/intel-gpu-ai-skills/skills/xpu-profile-unitrace",
-  "commit": "31534d956d9cb5f548fb8f36c767f1494a559fbb",
+  "commit": "25f6cae233374bf3df421a41017bd557141598cf",
   "license": "Apache-2.0"
 }

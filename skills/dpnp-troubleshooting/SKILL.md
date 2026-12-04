@@ -1,13 +1,13 @@
 ---
 name: dpnp-troubleshooting
 description: >-
-  Diagnosing dpnp failures on Intel CPUs and GPUs. Use when dpnp raises
-  NotImplementedError or an unexpected TypeError, when the import fails or a SYCL
-  runtime library is missing, when no SYCL device is visible, when dpctl reports a
-  device the user did not expect, or when dpnp code runs slower than the NumPy it
-  replaced. Covers the fallback pattern for unimplemented APIs, install repair,
-  forcing CPU execution, and the handoff to libraries that only accept NumPy
-  arrays.
+  Diagnosing dpnp failures that appear once dpnp code runs on Intel CPUs and GPUs:
+  NotImplementedError, AttributeError or a TypeError about a keyword raised by a
+  dpnp call, import failures from a missing SYCL runtime library, no SYCL device
+  visible, a dpctl device the user did not expect, dpnp code slower than the NumPy
+  it replaced, and another library rejecting a dpnp array. Use when one of these
+  symptoms shows up. Not for planning a port (dpnp-migration) or for first-time
+  setup (dpnp-quickstart).
 license: Apache-2.0
 compatibility: "Requires dpnp and dpctl. Install commands assume conda or pip with the Intel channel or index."
 metadata:
@@ -38,7 +38,7 @@ Use this skill when:
 - `dpnp` code is slower than the NumPy it replaced.
 - Another library rejects a `dpnp` array.
 
-Do **not** use this skill to plan a migration (`dpnp-quickstart`), to size a
+Do **not** use this skill to plan a migration (`dpnp-migration`), to size a
 workload against device memory (`dpnp-memory`), or as a source of speedup
 figures.
 
@@ -71,22 +71,27 @@ print rather than what they were expected to print.
        try:
            return device_func(x)
        except (NotImplementedError, AttributeError, TypeError):
-           host = dpnp.asnumpy(x) if isinstance(x, dpnp.ndarray) else x
-           return dpnp.array(host_func(host))
+           if not isinstance(x, dpnp.ndarray):
+               return dpnp.array(host_func(x))
+           return dpnp.asarray(host_func(dpnp.asnumpy(x)), sycl_queue=x.sycl_queue)
 
    unique = safe_call(dpnp.unique, numpy.unique, dpnp.array([1, 2, 2, 3]))
    ```
 
-2. **Import failures.** `ImportError` on the module name means it is not
-   installed; `OSError` on `libsycl.so` means the package is there and the SYCL
-   runtime is not. Install from the Intel conda channel, or the runtime alone
-   from pip:
+   The result goes back to `x`'s queue: on the default device it would not
+   combine with an `x` pinned elsewhere.
+
+2. **Import failures.** A missing package and a missing SYCL runtime both
+   raise `ImportError`; the message tells them apart. `No module named 'dpnp'`
+   means it is not installed; `libsycl.so.N: cannot open shared object file`
+   means the package is there and the SYCL runtime is not. Install from the
+   Intel conda channel, or the runtime alone from pip:
 
    ```bash
    conda install -c https://software.repos.intel.com/python/conda \
      -c conda-forge --override-channels dpnp dpctl
 
-   pip install intel-cmplr-lib-rt      # SYCL runtime only
+   pip install intel-sycl-rt           # SYCL runtime only
    ```
 
 3. **No device, or the wrong device.** `dpctl.get_devices()` returning an empty
@@ -98,13 +103,15 @@ print rather than what they were expected to print.
    import dpctl
    import dpnp
 
-   cpu = dpctl.SyclDevice("opencl:cpu:0")
+   cpu = dpctl.SyclDevice("cpu")
    arr = dpnp.arange(1000, device=cpu)
    ```
 
    The same restriction from outside the process is
-   `ONEAPI_DEVICE_SELECTOR=opencl:cpu` (it replaced the older
+   `ONEAPI_DEVICE_SELECTOR='*:cpu'` (it replaced the older
    `SYCL_DEVICE_FILTER`, which no longer has an effect on current runtimes).
+   Not `opencl:cpu`: after `pip install dpnp`, naming the OpenCL backend can
+   leave no device at all.
 
 4. **Slower than NumPy.** Three causes, in the order they occur:
 
@@ -117,11 +124,15 @@ print rather than what they were expected to print.
      import dpnp
 
      x = dpnp.random.randn(100000)
-     dpnp.sin(x)                                  # warm up, discard
+     dpnp.sin(x).sycl_queue.wait()                # warm up, discard
      start = time.perf_counter()
-     dpnp.sin(x)
+     y = dpnp.sin(x)
+     y.sycl_queue.wait()                          # kernels run asynchronously
      print(f"{time.perf_counter() - start:.4f}s")
      ```
+
+     Without the `wait()` the timer stops when the kernel is submitted, not when
+     it finishes, and the work shows up in whatever waits next.
 
    - A conversion sits inside the loop. `dpnp.asnumpy()` copies device to host
      every call; hoist it above the loop, or keep the whole loop on the device.
@@ -150,7 +161,7 @@ speedup. When a change is meant to make something faster, measure it:
 - **The default device is whatever is visible.** Code that runs on a GPU
   workstation lands on a CPU in CI without raising, so "it worked locally" says
   nothing about where it ran.
-- **`intel-cmplr-lib-rt` fixes the runtime, not the driver.** A GPU that the
+- **`intel-sycl-rt` fixes the runtime, not the driver.** A GPU that the
   kernel driver does not expose stays invisible whatever is installed in the
   environment.
 - Not covered: driver installation, container device passthrough, and multi-GPU

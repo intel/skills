@@ -1,11 +1,15 @@
 ---
 name: dpnp-quickstart
 description: >-
-  NumPy-compatible array operations optimized for Intel hardware. Use when the user
-  wants to migrate or port NumPy code to dpnp, asks whether a NumPy hot path can run
-  on an Intel CPU or GPU, needs to check dpnp installation or SYCL device selection
-  with dpctl, hits a NumPy API dpnp does not implement, or wants to compare dpnp
-  against NumPy. Covers install, device control, fallback patterns, and profiling.
+  Getting started with dpnp on Intel CPUs and GPUs: installing it, deciding
+  whether the arrays are large enough for dpnp to pay off, moving one NumPy
+  script or hot function onto a device and checking it against NumPy, listing
+  and choosing dpctl devices or queues, pinning work to the CPU or one GPU in
+  code or with ONEAPI_DEVICE_SELECTOR, and timing and profiling dpnp against
+  NumPy. Use for trying dpnp for the first time, one script on a GPU, forcing
+  the CPU, or a benchmark. Not for porting a whole codebase (dpnp-migration),
+  or for errors after the port or a device that is not visible
+  (dpnp-troubleshooting).
 license: Apache-2.0
 compatibility: "Requires dpnp and dpctl. GPU execution requires the Intel GPU driver stack and a SYCL-visible device."
 metadata:
@@ -19,8 +23,9 @@ metadata:
 
 Runs NumPy-style array operations on Intel CPUs and GPUs through `dpnp`, which
 mirrors the NumPy API over SYCL device memory. Covers installation, SYCL device
-selection with `dpctl`, migrating existing NumPy code, falling back to NumPy for
-unimplemented APIs, and measuring whether the move actually paid off.
+selection with `dpctl`, moving one existing NumPy script or hot function onto a
+device, falling back to NumPy for unimplemented APIs, and measuring whether the
+move actually paid off.
 
 Prefer this over plain NumPy when the arrays are large and the work is math-heavy
 on Intel hardware. Prefer plain NumPy when the arrays are small — `dpnp` has
@@ -30,11 +35,17 @@ dispatch overhead that a small array cannot amortize.
 
 Use this skill when:
 
-- The user is migrating or porting NumPy code to Intel CPU or GPU execution.
-- The user asks whether a NumPy hot path can run on an Intel GPU.
+- The user is trying `dpnp` for the first time on Intel CPU or GPU execution.
+- The user asks whether a NumPy hot path, one script or one function, can run on
+  an Intel GPU, and how to check it still gives the same answer.
 - The user needs to check a `dpnp` install, or which SYCL device will be used.
-- The user hit a NumPy API that `dpnp` does not implement.
+- The user wants to force the CPU (or one GPU), in code or without changing it.
 - The user wants to compare `dpnp` against NumPy.
+
+Porting a whole NumPy or CuPy codebase, or checking which NumPy calls `dpnp`
+implements, is `dpnp-migration`; an error that
+appears after the port, such as a NumPy API `dpnp` does not implement, is
+`dpnp-troubleshooting`.
 
 Use `dpnp` for:
 
@@ -128,10 +139,14 @@ device — the default SYCL device is the GPU only when one is visible.
    def safe_unique(x):
        try:
            return dpnp.unique(x)
-       except (NotImplementedError, TypeError):
-           host_x = dpnp.asnumpy(x) if isinstance(x, dpnp.ndarray) else x
-           return np.unique(host_x)
+       except (NotImplementedError, AttributeError, TypeError):
+           if not isinstance(x, dpnp.ndarray):
+               return np.unique(x)
+           return dpnp.asarray(np.unique(dpnp.asnumpy(x)), sycl_queue=x.sycl_queue)
    ```
+
+   `AttributeError` covers a function `dpnp` lacks altogether. The NumPy result
+   goes back to `x`'s queue, so it combines with `x` as the `dpnp` result would.
 
 5. **Convert at API boundaries, not inside loops.** Use `dpnp.asnumpy()` when a
    downstream library needs a NumPy array. Pandas, scikit-learn, and many
@@ -157,6 +172,27 @@ device — the default SYCL device is the GPU only when one is visible.
    y = dpnp.zeros(x.size, sycl_queue=x.sycl_queue)         # keep the next one beside it
    ```
 
+   To restrict the whole program without changing its code, set
+   `ONEAPI_DEVICE_SELECTOR` before it starts. The SYCL runtime then only sees the
+   devices the selector names, so the default device and every `device=` lookup
+   resolve among them:
+
+   ```bash
+   ONEAPI_DEVICE_SELECTOR='*:cpu' python my_script.py           # CPU only
+   ONEAPI_DEVICE_SELECTOR=level_zero:1 python my_script.py       # second Level Zero device only
+   ONEAPI_DEVICE_SELECTOR='*:cpu' python -c "import dpctl; print(dpctl.get_devices())"
+   ```
+
+   Write the CPU selector as `'*:cpu'`, not `opencl:cpu`: after `pip install
+   dpnp`, naming the OpenCL backend can leave no device at all. The last line
+   shows what the selector leaves visible; `dpctl.get_devices()` works wherever
+   dpnp imports, where `sycl-ls` is often missing from pip installs. The selector
+   replaced the older `SYCL_DEVICE_FILTER`, which no longer has an effect on
+   current runtimes. Code that also runs under a selector should name a device by
+   type (`device="gpu"`) rather than by index, since the devices left visible may
+   not keep their numbers. Print `x.sycl_device` once to confirm the selector
+   took.
+
 7. **Validate, then measure.** Compare against NumPy with
    `numpy.testing.assert_allclose()` for critical math before making any
    performance claim.
@@ -169,6 +205,13 @@ that measurement in the user's own environment does not support.
 To measure:
 
 - Warm up once before timing, to avoid measuring first-run compilation.
+- Wait for the device before stopping the timer: kernels are submitted
+  asynchronously, so call `result.sycl_queue.wait()` first. Code that ends by
+  copying the result to the host with `dpnp.asnumpy()`, or by printing it or
+  turning it into a Python number or list (`float()`, `.item()`, `.tolist()`),
+  needs no extra wait: that copy waits for the kernels itself. NumPy does not
+  copy it implicitly: a NumPy call that converts its argument to a NumPy array,
+  such as saving it to a file, raises `TypeError`.
 - Compare against NumPy with the same inputs and dtype.
 - Profile end-to-end pipelines, including conversions and host-library calls.
 
@@ -183,6 +226,11 @@ To measure:
   common symptom.
 - **Device assumptions**: the default SYCL device is whatever is visible. Code that
   works on a GPU workstation can land on CPU in CI without erroring.
+- **Which devices it runs on**: the ones the oneAPI DPC++ compiler supports. Its
+  2026 release notes list Intel UHD Graphics for 11th generation processors or
+  newer, Iris Xe, Arc, Server GPU, and Data Center GPU Flex and Max Series, and
+  Intel Core, Core Ultra, Xeon and Xeon Scalable processors. Check the notes of
+  the installed release.
 
 ## References
 

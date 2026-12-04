@@ -1,14 +1,14 @@
 ---
 name: dpnp-migration
 description: >-
-  Porting an existing NumPy or CuPy program to dpnp on Intel CPUs and GPUs. Use
-  when deciding whether a codebase can run on dpnp at all, when a call raises
-  NotImplementedError or AttributeError after the import was swapped, when the
-  user asks whether dpnp supports a specific NumPy function or family, or when
-  CuPy code has to move to Intel hardware. Covers probing the installed release
-  for what it actually implements, the families that have no device counterpart,
-  the fallback wrapper for the ones that do not, and where CuPy's device model
-  differs from dpnp's.
+  Porting an existing NumPy or CuPy program to dpnp on Intel CPUs and GPUs:
+  deciding whether a codebase can run on dpnp, probing the installed release for
+  whether a named NumPy function or family is implemented, the families with no
+  device counterpart and their fallback wrapper, whether a device's default dtype
+  matches NumPy's (float32 on devices without fp64), and where CuPy's device model
+  differs. Use when the user plans a port or asks what dpnp covers. Not for a call
+  that already fails after the port (dpnp-troubleshooting), roundoff in linalg or
+  FFT results (dpnp-linalg-fft), or first-time setup (dpnp-quickstart).
 license: Apache-2.0
 compatibility: "Requires dpnp. The fallback path needs numpy. Device examples need a SYCL device; the probe itself runs anywhere dpnp imports."
 metadata:
@@ -36,12 +36,15 @@ Use this skill when:
 
 - A NumPy or CuPy codebase has to run on Intel hardware and the question is
   whether it can.
-- A call raises `NotImplementedError` or `AttributeError` after the import swap.
+- The user wants to know, before the import swap, which calls will raise
+  `NotImplementedError` or `AttributeError` after it.
 - The user asks whether `dpnp` supports a specific function or family.
+- The user asks why a result's dtype differs from NumPy's once the code runs on
+  a device.
 - CuPy code needs the `dpnp` spelling of device selection or of a host copy.
 
-Do **not** use this skill to diagnose a broken install or a missing SYCL runtime
-(`dpnp-troubleshooting`), to hand arrays to pandas, scikit-learn, PyTorch, or
+Do **not** use this skill to diagnose a call that already fails after the port,
+a broken install or a missing SYCL runtime (`dpnp-troubleshooting`), to hand arrays to pandas, scikit-learn, PyTorch, or
 TensorFlow (`dpnp-interop`), to choose a device or manage buffers
 (`dpnp-memory`), to decide whether the workload belongs on a device at all
 (`dpnp-quickstart`), or to migrate a CUDA-based AI repository — model code,
@@ -81,7 +84,12 @@ table can. Everything below is how to act on the answers.
 
    A name that exists but rejects a keyword the program passes fails at runtime
    just as hard as an absent one, so read the signature for anything called with
-   optional arguments.
+   optional arguments. A signature finds a missing keyword, not a refused value:
+   `sorted=` is not in `dpnp.unique`'s signature (`TypeError`), while `initial=` is
+   in `dpnp.max`'s and raises `NotImplementedError` for anything but the default.
+   Neither error type says how hard the workaround is: `sorted=False` can be
+   dropped, `initial=0` becomes `dpnp.maximum(x.max(), 0)` plus a check for an
+   empty `x`.
 
 3. **Expect three outcomes, and verify each against the installed release
    rather than this list.** The families are stable enough to plan with; the
@@ -110,11 +118,14 @@ table can. Everything below is how to act on the answers.
            return dpnp.unique(array, return_counts=True)
        except (NotImplementedError, AttributeError, TypeError):
            values, counts = numpy.unique(dpnp.asnumpy(array), return_counts=True)
-           return dpnp.array(values), dpnp.array(counts)
+           q = array.sycl_queue if isinstance(array, dpnp.ndarray) else None
+           return dpnp.asarray(values, sycl_queue=q), dpnp.asarray(counts, sycl_queue=q)
    ```
 
    `TypeError` belongs in that tuple: a narrower signature is how a partially
-   implemented function refuses, and it is the outcome step 2 warns about.
+   implemented function refuses, and it is the outcome step 2 warns about. The
+   results go back to the input's queue, so they combine with it as the `dpnp`
+   results would.
 
 5. **Know what the conversions cost.** `dpnp.array(host_array)` copies host to
    device and `dpnp.asnumpy(device_array)` copies device to host. `dpnp.asarray`
@@ -122,7 +133,32 @@ table can. Everything below is how to act on the answers.
    the target queue — a NumPy array never does, so treat both directions as
    copies unless you have measured otherwise.
 
-6. **From CuPy, expect the device model to differ more than the array API.**
+6. **Check numeric parity per device before comparing results.** NumPy's
+   default floating type is always float64; `dpnp`'s depends on the device.
+   A device without native fp64, which includes many integrated and client GPUs,
+   gets float32 for every floating result without an explicit `dtype=`: floating
+   constructors, and integer inputs promoted by `mean`, division or `sqrt`.
+   Integer results stay integer (`arange(10)` is still int64). So the same script
+   prints different digits there. Probe it rather than assuming:
+
+   ```python
+   import dpctl
+   import dpnp
+
+   for device in dpctl.get_devices():
+       print(device.filter_string, device.has_aspect_fp64,
+             dpnp.default_float_type(device=device))
+   ```
+
+   On such a device, asking for `float64` or `complex128` explicitly raises
+   `ValueError: Device ... does not provide native support for double-precision
+   floating point type` (recovering from that error is `dpnp-troubleshooting`).
+   Compare against NumPy with `numpy.testing.assert_allclose` at a tolerance for
+   the dtype the device actually used, not float64's. Roundoff in `linalg` and
+   `fft` results is `dpnp-linalg-fft`, and random streams that differ from
+   NumPy's for the same seed are `dpnp-random`.
+
+7. **From CuPy, expect the device model to differ more than the array API.**
    CuPy's `cupy.cuda.Device(0).use()` has no `dpnp` counterpart: there is no
    ambient current device to set. Placement is an argument at construction time:
 
@@ -138,7 +174,7 @@ table can. Everything below is how to act on the answers.
    equivalent; the pool and kernel APIs in particular have no `dpnp` analogue to
    translate into.
 
-7. **Record what fell back.** A port that ends with four wrapped functions and a
+8. **Record what fell back.** A port that ends with four wrapped functions and a
    note saying which they are is finished. One that ends with a wrapper around
    every call has hidden its own status, and nothing will tell you later which
    calls were ever on the device.

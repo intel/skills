@@ -82,7 +82,7 @@ env:
   # a `git+` install resolves them fresh rather than from upstream's lockfile. Semgrep
   # goes into the same tool environment, where SkillEvaluator looks for it first
   # (prefer_interpreter_sibling in utils/tool_runner.py).
-  SEMGREP_VERSION: "1.178.0"
+  SEMGREP_VERSION: "1.186.0"
   BANDIT_VERSION: "1.9.4"
   PIP_AUDIT_VERSION: "2.10.1"
   GITLEAKS_VERSION: "8.30.1"
@@ -98,7 +98,7 @@ env:
 jobs:
   discover-skills:
     name: Discover skills
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.repository_owner == 'intel' && github.event_name == 'pull_request' && vars.LINUX_RUNNER_OFF != 'true' && 'dokimi-ec2' || 'ubuntu-latest' }}
     timeout-minutes: 10
     outputs:
       skills: ${{ steps.discover.outputs.skills }}
@@ -110,7 +110,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           # The scripts declare their dependencies inline and the tools come from pins,
           # so there is no manifest for uv's cache key to match.
@@ -161,7 +161,7 @@ jobs:
     name: Evaluate skills
     needs: discover-skills
     if: needs.discover-skills.outputs.skills != '[]'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.repository_owner == 'intel' && github.event_name == 'pull_request' && vars.LINUX_RUNNER_OFF != 'true' && 'dokimi-ec2' || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - name: Check out repository
@@ -170,7 +170,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@07a047e608db84b3d8c06cd9a7c7dcc9c355c18e # v10.3.2
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: false
 
@@ -297,7 +297,7 @@ jobs:
     name: SkillEvaluator validation
     needs: [discover-skills, evaluate]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.repository_owner == 'intel' && github.event_name == 'pull_request' && vars.LINUX_RUNNER_OFF != 'true' && 'dokimi-ec2' || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Summarize

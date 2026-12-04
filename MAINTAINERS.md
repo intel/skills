@@ -14,7 +14,7 @@ If you are contributing a skill, you do not need this file.
 | `skills/<name>/SKILL.md` | the skill: the only required file, the only one an agent must read |
 | `skills/<name>/references/` | detail the skill loads on demand |
 | `skills/<name>/scripts/` | helpers the skill ships |
-| `skills/<name>/evals/evals.json` | eval cases: what a correct answer contains. Optional |
+| `skills/<name>/evals/evals.json` | eval cases: what a correct answer contains. Required; an import's come from upstream |
 | `skills/<name>/perf/` | hardware measurements. Required for `validated`, optional before |
 | `skills/<name>/.source.json` | present when the skill was imported: upstream repo, path, commit |
 | `skills.yaml` | the catalog. Maintainer, status, and the optional Intel product fields |
@@ -32,7 +32,7 @@ Two statuses, in `skills.yaml` and nowhere else:
 
 | Status | Means | Requires |
 |---|---|---|
-| `published` | in the catalog, agents load it | `SKILL.md`, a catalog entry, and — for a skill written here — one Harbor task |
+| `published` | in the catalog, agents load it | `SKILL.md`, `evals/evals.json`, a catalog entry, and — for a skill written here — one Harbor task |
 | `validated` | carries benchmark evidence from real Intel hardware | everything below |
 
 A first pull request lands at `published`. Nothing a contributor does moves a skill to
@@ -192,7 +192,8 @@ the portfolio in view to make, and the task is run by the oracle job either way.
 ## Eval files
 
 `skills/<name>/evals/evals.json` records what a correct answer contains: a real user
-request, prose describing a correct response, and literal check terms.
+request, prose describing a correct response, and literal check terms. Every skill has
+one; an imported skill's is vendored from upstream with its other files.
 
 ```
 tools/run_evals.py --validate                    # schema gate, runs on every PR
@@ -290,9 +291,15 @@ request the annotation is for.
 | `harbor-smoke.yml` | the oracle arm over every task in `tasks/` | PRs touching tasks or skills | yes |
 | `security.yml` | `actionlint`, `zizmor` | every PR | yes |
 | `skillevaluator.yml` | SkillEvaluator Tier 1 on each changed skill, gated by `skillevaluator_gate.py` against `.skillevaluator-baseline.yaml` | PRs touching skills or its own machinery, push, weekly | yes |
+| `skills-check.yml` | dokimi's free checks, pinned to release 0.2.0: every skill, and the `task.toml` of each task `suites.json` lists, loads, with each skill's warnings in the run summary; plus the static plan (which skills have tasks and which are measured), report only. A task outside `suites.json`, a missing `task.toml` or an unknown `metadata.skill` is left to `validate.yml` | PRs touching skills, tasks or its own machinery, push | only when a skill or a listed `task.toml` cannot load |
 | `codeql.yml` | code scanning, Python | PRs, push, weekly | reports |
 | `link-rot.yml` | `validate_skills.py --check-links --docs`: the PR link check plus the repository's own markdown outside `skills/`; a failure opens or comments on one "Link rot" issue | Mondays, or by hand | opens an issue |
 | `upstream-sync.yml` | `check_upstream.py --open-pr`: one pull request per skill whose pinned directory moved | Sundays and Wednesdays, or by hand | opens PRs |
+
+On a pull request in `intel/skills`, validate, security, CodeQL, SkillSpector and SkillEvaluator run on the
+self-hosted `dokimi-ec2` pool; every other run, and every run of a fork's own workflows, uses `ubuntu-latest`.
+Setting the repository variable `LINUX_RUNNER_OFF` to `true` sends those pull-request jobs to `ubuntu-latest` too,
+for when the pool is down or overloaded.
 
 `upstream-sync.yml` is the one workflow that writes code, and runs only in `intel/skills`;
 `link-rot.yml` writes only issues, from a separate job, and is limited to `intel/skills` too. It

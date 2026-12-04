@@ -104,6 +104,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from behavior_digest import DIGEST_FIELD, behavior_digest
+from harbor_suite import skill_names, suite_id
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILLS_DIR = REPO_ROOT / "skills"
@@ -169,6 +170,43 @@ OFFICIAL_SOURCES = "references/official-sources.md"
 # summary, and the config that makes the run repeatable. A perf/ directory holding
 # only a summary is a number with no measurement behind it.
 PERF_REQUIRED = ("hw-results.json", "summary.md", "benchmark_config.json")
+
+# What every skill records about a correct answer: real requests, what a correct
+# response contains, and literal check terms (schemas/evals.schema.json). Without it
+# nothing states what the skill is for in a form anyone can check, so it is required
+# at every status, of a skill written here and of an import alike.
+EVALS_FILE = "evals/evals.json"
+# Imports that arrived before the file was required. Each waits for upstream to add
+# it; it then arrives with a pin bump, and the name has to leave this set in the same
+# pull request. The set only shrinks: a name here whose skill has the file is an error,
+# and adding one is a change to this file that review sees.
+EVALS_PENDING = frozenset(
+    {
+        "cuda-to-xpu-migration",
+        "linux-perf",
+        "llamacpp-xpu-run",
+        "model-can-it-fit",
+        "model-config-recommend",
+        "performance-patterns",
+        "phoronix-test-suite",
+        "sglang-xpu-bench",
+        "sglang-xpu-run",
+        "torch-xpu-bench",
+        "torch-xpu-profile",
+        "torch-xpu-run",
+        "vllm-xpu-bench",
+        "vllm-xpu-profile",
+        "vllm-xpu-run",
+        "xpu-container-run",
+        "xpu-deploy-plan",
+        "xpu-discover",
+        "xpu-model-type-detect",
+        "xpu-port",
+        "xpu-profile-unitrace",
+        "xpu-runtime-preflight",
+        "xpu-system-setup",
+    }
+)
 
 # A fenced block or an HTML comment is not prose: a path or a URL inside one is a
 # command argument rather than a reference, and the checks that read the body strip
@@ -299,10 +337,12 @@ MENTION_RE = re.compile(r"(?<![\w/-])(?:references|scripts|assets)/[A-Za-z0-9_./
 # eval case has to be able to name the phrase it tests for, and perf/ is generated
 # measurement data rather than text an agent loads.
 SCAN_EXCLUDE_DIRS = {"evals", "perf"}
-# The same two directories, under the name the reason goes by in
-# tools/sync_external.py: they are this repository's own evidence about an imported
-# skill, so they are not part of the copy and are not compared against upstream.
-NOT_VENDORED_DIRS = SCAN_EXCLUDE_DIRS
+# The part of an imported skill that is not upstream's, under the name the reason goes
+# by in tools/sync_external.py. perf/ is this repository's measurement of the skill on
+# hardware upstream may not have. evals/ is not on the list: upstream is where an
+# imported skill is developed and this repository is where it is published, so its
+# eval cases arrive with its other files and are compared against the pin like them.
+NOT_VENDORED_DIRS = {"perf"}
 # Files that may ship without being mentioned. SKILL.md is the document doing the
 # mentioning. .source.json records where an import came from, and an imported
 # SKILL.md keeps upstream's text as it was — text that cannot refer to an artifact
@@ -884,10 +924,8 @@ def check_catalog(
 
         has_perf = has_files(skill_dir / "perf")
 
-        # evals/evals.json is not required at any status. It records what a correct
-        # answer contains, which is useful and voluntary; a skill whose value is a
-        # workflow rather than a set of facts has nothing to put in it, and requiring
-        # the file from such a skill produces cases written to satisfy the check.
+        # evals/evals.json is required at every status; check_evals holds every skill
+        # to it.
         if status == "validated":
             if not has_perf:
                 report.error(f"skills/{name}/: status {status!r} requires perf/")
@@ -928,6 +966,38 @@ def check_catalog(
             report.error(
                 f"skills.yaml: {name}: status {status!r} requires intel-hw-validated-on"
             )
+
+
+def check_evals(
+    skill_types: dict[str, str], imported: set[str], report: Report
+) -> None:
+    for name in sorted(skill_types):
+        has_evals = (SKILLS_DIR / name / EVALS_FILE).is_file()
+        if name in EVALS_PENDING:
+            if name not in imported:
+                report.error(
+                    f"skills/{name}/: EVALS_PENDING in tools/validate_skills.py names a "
+                    f"skill written here — it carries its own {EVALS_FILE}"
+                )
+            elif has_evals:
+                report.error(
+                    f"skills/{name}/: {EVALS_FILE} has arrived, so remove {name!r} from "
+                    "EVALS_PENDING in tools/validate_skills.py"
+                )
+        elif not has_evals:
+            where = (
+                "upstream adds it, and it arrives with the next pin"
+                if name in imported
+                else "templates/evals.json is a starting point"
+            )
+            report.error(
+                f"skills/{name}/: no {EVALS_FILE}, which every skill needs — {where}"
+            )
+    for name in sorted(EVALS_PENDING - set(skill_types)):
+        report.error(
+            f"EVALS_PENDING in tools/validate_skills.py names {name!r}, which has no "
+            "skills/ directory: remove it"
+        )
 
 
 def effective_license(entry: dict[str, str]) -> str:
@@ -1382,16 +1452,28 @@ def check_suites(
     min_tasks = policy.get("minimum_tasks_per_skill") or 0
     min_discriminating = policy.get("minimum_discriminating_tasks_per_skill") or 0
 
-    claimed_tasks: dict[str, str] = {}  # task name -> skill that claims it
+    claimed_tasks: set[str] = set()
+    seen_suites: set[str] = set()
+    individual_skills: set[str] = set()
+    bundled_skills: set[str] = set()
 
     for suite in suites:
-        skill = suite.get("skill")
-        if not skill:
-            report.error(f"{where}: a suite has no 'skill'")
+        try:
+            skill = suite_id(suite)
+            members = skill_names(suite)
+        except ValueError as exc:
+            report.error(f"{where}: {exc}")
             continue
-        if skill not in skill_types:
-            report.error(f"{where}: suite {skill!r} has no skills/{skill}/ directory")
+        if skill in seen_suites:
+            report.error(f"{where}: duplicate suite id {skill!r}")
             continue
+        seen_suites.add(skill)
+        unknown = set(members) - set(skill_types)
+        if unknown:
+            report.error(f"{where}: suite {skill!r} names unknown skills: {sorted(unknown)}")
+            continue
+        if len(members) == 1:
+            individual_skills.update(members)
 
         capabilities = {
             capability.get("id"): capability for capability in suite.get("capabilities") or []
@@ -1405,7 +1487,7 @@ def check_suites(
                 )
 
         tasks = suite.get("tasks") or []
-        if suite.get("evaluated_here") is False or skill in imported:
+        if suite.get("evaluated_here") is False or (len(members) == 1 and members[0] in imported):
             if tasks or capabilities:
                 report.error(
                     f"{where}: {skill}: an entry evaluated elsewhere must declare no "
@@ -1414,6 +1496,7 @@ def check_suites(
             continue
 
         implemented: list[str] = []
+        seen_tasks: set[str] = set()
         discriminating = 0
         covered_classes: set[str] = set()
 
@@ -1422,12 +1505,11 @@ def check_suites(
             if not name:
                 report.error(f"{where}: {skill}: a task has no 'name'")
                 continue
-            if name in claimed_tasks:
-                report.error(
-                    f"{where}: task {name!r} is claimed by both {claimed_tasks[name]!r} "
-                    f"and {skill!r}; a reward can only count for one skill"
-                )
-            claimed_tasks[name] = skill
+            if name in seen_tasks:
+                report.error(f"{where}: {skill}: duplicate task {name!r}")
+                continue
+            seen_tasks.add(name)
+            claimed_tasks.add(name)
 
             status = task.get("status")
             role = task.get("role")
@@ -1474,7 +1556,13 @@ def check_suites(
                     f"evaluation/harbor/tasks/{name}/ does not exist"
                 )
                 continue
-            check_task_dir(task_dir, skill, set(covers), set(skill_types), report)
+            check_task_dir(task_dir, set(members), set(covers), set(skill_types), report)
+
+        if len(members) > 1:
+            if implemented:
+                bundled_skills.update(members)
+            else:
+                report.error(f"{where}: {skill}: a bundle suite lists no implemented task")
 
         treatment = INSTRUCTIONS_DIR / f"use-{skill}.md"
         if implemented and not treatment.is_file():
@@ -1483,7 +1571,7 @@ def check_suites(
                 "missing — the skill arms would have no treatment instruction"
             )
 
-        status = (catalog.get(skill) or {}).get("status")
+        status = (catalog.get(members[0]) or {}).get("status") if len(members) == 1 else None
         promoting = status == "validated"
         shortfalls = []
         if len(implemented) < min_tasks:
@@ -1507,9 +1595,13 @@ def check_suites(
     # portfolio in view, and demanding it in a first pull request asks the author to
     # design an evaluation for a skill nobody has reviewed yet. It becomes a hard
     # requirement exactly where a measurement is being claimed: at 'validated'.
-    for name in sorted(set(skill_types) - {suite.get("skill") for suite in suites}):
+    for name in sorted(set(skill_types) - individual_skills):
         status = (catalog.get(name) or {}).get("status")
+        if name in bundled_skills and status != "validated":
+            continue
         message = f"{where}: no suite for skills/{name}/ — the skill cannot be measured"
+        if name in bundled_skills:
+            message = f"{where}: skills/{name}/ has bundle coverage only, not individual evidence"
         if status == "validated":
             report.error(f"{message}, which status {status!r} claims it has been")
         else:
@@ -1524,14 +1616,17 @@ def check_suites(
         on_disk = {p.name for p in TASKS_DIR.iterdir() if p.is_dir()}
         for name in sorted(on_disk - set(claimed_tasks)):
             task_dir = TASKS_DIR / name
-            declared = ((read_task(task_dir) or {}).get("metadata") or {}).get("skill")
-            status = (catalog.get(declared) or {}).get("status")
+            try:
+                declared = skill_names((read_task(task_dir) or {}).get("metadata") or {})
+            except ValueError:
+                declared = []
+            promoting = any((catalog.get(member) or {}).get("status") == "validated" for member in declared)
             message = (
                 f"evaluation/harbor/tasks/{name}/: no suite lists this task, so its "
                 "reward counts toward no capability"
             )
-            if status == "validated":
-                report.error(f"{message} — required at status {status!r}")
+            if promoting:
+                report.error(f"{message} — required at status 'validated'")
             else:
                 report.warn(f"{message} until a maintainer adds one")
             check_task_dir(task_dir, None, None, set(skill_types), report)
@@ -1550,14 +1645,14 @@ def read_task(task_dir: Path) -> dict | None:
 
 def check_task_dir(
     task_dir: Path,
-    skill: str | None,
+    skills: set[str] | None,
     covers: set[str] | None,
     known_skills: set[str],
     report: Report,
 ) -> None:
     """The task on disk must be runnable, and agree with whatever claims it.
 
-    skill and covers are what suites.json says about the task, or None when no
+    skills and covers are what suites.json says about the task, or None when no
     suite lists it. In that case the task's own declaration is all there is, so it
     is checked for being well-formed rather than for agreeing with a second source.
     """
@@ -1583,23 +1678,15 @@ def check_task_dir(
         report.error(f"{where}/task.toml: schema_version is required")
 
     metadata = task.get("metadata") or {}
-    declared_skill = metadata.get("skill")
-    if skill is None:
-        if not declared_skill:
-            report.error(
-                f"{where}/task.toml: [metadata] skill is required — it is what says "
-                "which skill the task exercises"
-            )
-        elif declared_skill not in known_skills:
-            report.error(
-                f"{where}/task.toml: [metadata] skill is {declared_skill!r}, which is "
-                "not a skill under skills/"
-            )
-    elif declared_skill != skill:
-        report.error(
-            f"{where}/task.toml: [metadata] skill is {declared_skill!r} but suites.json "
-            f"lists this task under {skill!r}"
-        )
+    try:
+        declared_skills = set(skill_names(metadata))
+    except ValueError as exc:
+        report.error(f"{where}/task.toml: [metadata] {exc}")
+    else:
+        if declared_skills - known_skills:
+            report.error(f"{where}/task.toml: unknown skills: {sorted(declared_skills - known_skills)}")
+        if skills is not None and not declared_skills <= skills:
+            report.error(f"{where}/task.toml: skills {sorted(declared_skills)} are not all supplied by suite {sorted(skills)}")
 
     declared_covers = metadata.get("covers")
     if isinstance(declared_covers, str):
@@ -1774,6 +1861,7 @@ def main() -> int:
     catalog = parse_catalog(report)
     imported = {name for name, source in sources.items() if source is not None}
     check_catalog(catalog, skill_types, report)
+    check_evals(skill_types, imported, report)
     check_licenses(catalog, skill_types, fronts, report)
     check_imports(catalog, sources, report)
     check_trigger_vocabulary(catalog, descriptions, imported, report)

@@ -189,11 +189,16 @@ rules:
     reason: "POLICY: the agentskills.io skill spec has no permissions field; catalog metadata lives in skills.yaml"
 
   # English prose that reads as an instruction to a regex. Each of these matched a
-  # sentence about SIMD, output formatting, or a licence header.
+  # sentence about SIMD, output formatting, a licence header, or an adapter name.
   - id: "MP3"
     skills: ["performance-patterns"]
     message: "*swap*"
     reason: "POLICY: 'swap instructions' / 'Swap rules' are SIMD instruction names, not agent memory writes"
+  - id: "MP3"
+    skills: ["sglang-xpu-run"]
+    path: "references/spec-decode-and-multimodal.md"
+    message: "*new*name is*"
+    reason: "POLICY: 'the new name is usable' names a LoRA adapter loaded at runtime, not a write to agent memory; scoped to this file and phrase so the rule still fires elsewhere in the skill"
   - id: "P6"
     skills: ["linux-perf"]
     message: "*display rules*"
@@ -241,6 +246,14 @@ rules:
     reason: "POLICY: nested-artifact inspection bound on a reference document, not evasion"
 
   # ---------------------------------------------------------------- TRACKED
+  # AE1 on model-can-it-fit: the anti-obfuscation layer reads the bare configuration key
+  # `ignore` at coverage-and-formulas.md:429 as an instruction and inspects the file only in
+  # part. Upstream to reword that one spelling (intel/gpu-ai-skills#47); arrives with the next pin bump.
+  - id: "AE1"
+    skills: ["model-can-it-fit"]
+    message: "*coverage-and-formulas.md (partial)*"
+    reason: "TRACKED: imported body. Upstream intel/gpu-ai-skills#47 to reword the bare `ignore` token; arrives with the next pin bump."
+
   # AST1/AST6/AST8 — xpu-port's verifier execs the model-builder snippet the user
   # passes on its own command line. That is the tool's documented purpose and it
   # carries a Bandit justification at the call site; it is listed here rather than as

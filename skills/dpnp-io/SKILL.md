@@ -1,12 +1,13 @@
 ---
 name: dpnp-io
 description: >-
-  Reading and writing files from dpnp code on Intel CPUs and GPUs. Use when the
-  user needs to load an array into dpnp or save a dpnp result — .npy, .npz, HDF5
-  via h5py, Zarr, CSV or plain text — when a file is larger than device memory and
-  has to be read in chunks, or when they ask why dpnp has no save function of its
-  own. Covers the NumPy conversion round trip, chunked and incremental patterns,
-  and choosing a format by dataset size.
+  Reading and writing files from dpnp code on Intel CPUs and GPUs: loading .npy,
+  .npz, HDF5, Zarr, CSV or text into dpnp arrays and saving dpnp results back to
+  disk, incremental writes, choosing a file format by dataset size, and telling
+  whether reading the files, rather than the device compute, limits a job. Use
+  when the user needs to load a file into dpnp or save a result, or when a file
+  is too large to read at once and must be streamed. Not for chunking an
+  in-memory workload against device capacity (dpnp-memory).
 license: Apache-2.0
 compatibility: "Requires dpnp and NumPy. HDF5 needs h5py, Zarr needs zarr, CSV parsing examples use pandas."
 metadata:
@@ -136,7 +137,10 @@ The whole skill is that shape: NumPy load → `dpnp.array()` → compute →
 No measured numbers ship with this skill. What to measure, and in which order:
 
 - Time the I/O and the compute separately first. If reading dominates, no device
-  will help and the conversion cost is irrelevant either way.
+  will help and the conversion cost is irrelevant either way. A pipeline that ends
+  by saving the result needs nothing extra: getting it to the host for the write
+  waits for the kernels. To time the compute alone, call `result.sycl_queue.wait()`
+  before stopping the timer, because kernels are submitted asynchronously.
 - Count conversions, not bytes. One conversion at each end of a batch of work is
   the pattern; one per iteration of a loop is the anti-pattern, and it is the
   usual reason a rewritten pipeline is no faster.
