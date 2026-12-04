@@ -424,7 +424,7 @@
 - name: geti-using-the-pipeline
   maintainer: "yvolokitin"
   external-repo: "https://github.com/open-edge-platform/geti"
-  external-commit: "0ccbfe93b2e4a8fe230716661efde8446e922f3a"
+  external-commit: "338b306ffa5a13d8c7f79f664f9de941fbfb8ee6"
   external-path: "skills/application/geti-using-the-pipeline"
   external-license: "Apache-2.0"
   intel-products: "Geti"
@@ -432,7 +432,7 @@
 - name: getitune-discovering-models
   maintainer: "yvolokitin"
   external-repo: "https://github.com/open-edge-platform/geti"
-  external-commit: "0ccbfe93b2e4a8fe230716661efde8446e922f3a"
+  external-commit: "338b306ffa5a13d8c7f79f664f9de941fbfb8ee6"
   external-path: "skills/getitune/getitune-discovering-models"
   external-license: "Apache-2.0"
   intel-products: "Geti, getitune"
@@ -440,7 +440,7 @@
 - name: getitune-preparing-datasets
   maintainer: "yvolokitin"
   external-repo: "https://github.com/open-edge-platform/geti"
-  external-commit: "0ccbfe93b2e4a8fe230716661efde8446e922f3a"
+  external-commit: "338b306ffa5a13d8c7f79f664f9de941fbfb8ee6"
   external-path: "skills/getitune/getitune-preparing-datasets"
   external-license: "Apache-2.0"
   intel-products: "Geti, getitune"
@@ -448,7 +448,7 @@
 - name: getitune-training-a-model
   maintainer: "yvolokitin"
   external-repo: "https://github.com/open-edge-platform/geti"
-  external-commit: "0ccbfe93b2e4a8fe230716661efde8446e922f3a"
+  external-commit: "338b306ffa5a13d8c7f79f664f9de941fbfb8ee6"
   external-path: "skills/getitune/getitune-training-a-model"
   external-license: "Apache-2.0"
   intel-products: "Geti, getitune"
@@ -456,7 +456,7 @@
 - name: getitune-running-inference
   maintainer: "yvolokitin"
   external-repo: "https://github.com/open-edge-platform/geti"
-  external-commit: "0ccbfe93b2e4a8fe230716661efde8446e922f3a"
+  external-commit: "338b306ffa5a13d8c7f79f664f9de941fbfb8ee6"
   external-path: "skills/getitune/getitune-running-inference"
   external-license: "Apache-2.0"
   intel-products: "Geti, getitune"
@@ -464,7 +464,7 @@
 - name: getitune-exporting-a-model
   maintainer: "yvolokitin"
   external-repo: "https://github.com/open-edge-platform/geti"
-  external-commit: "0ccbfe93b2e4a8fe230716661efde8446e922f3a"
+  external-commit: "338b306ffa5a13d8c7f79f664f9de941fbfb8ee6"
   external-path: "skills/getitune/getitune-exporting-a-model"
   external-license: "Apache-2.0"
   intel-products: "Geti, getitune, OpenVINO"
@@ -472,10 +472,10 @@
 - name: getitune-optimizing-a-model
   maintainer: "yvolokitin"
   external-repo: "https://github.com/open-edge-platform/geti"
-  external-commit: "0ccbfe93b2e4a8fe230716661efde8446e922f3a"
+  external-commit: "338b306ffa5a13d8c7f79f664f9de941fbfb8ee6"
   external-path: "skills/getitune/getitune-optimizing-a-model"
   external-license: "Apache-2.0"
-  intel-products: "Geti, getitune, OpenVINO"
+  intel-products: "Geti, getitune"
 
 # Written here. ESIMD kernel programming for Intel Xe2 GPUs: base API, 2D block and
 # gather/scatter memory access, shared local memory, and XMX DPAS operand patterns.
