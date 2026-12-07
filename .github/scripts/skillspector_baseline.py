@@ -45,6 +45,8 @@ from pathlib import Path
 
 import yaml
 
+from skill_paths import discover_skill_dirs
+
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_BASELINE = REPO_ROOT / ".skillspector-baseline.yaml"
 DEFAULT_SKILLS_DIR = REPO_ROOT / "skills"
@@ -55,10 +57,8 @@ SCOPE_FIELD = "skills"
 
 
 def known_skills(skills_dir: Path) -> set[str]:
-    """Skill names on disk. A directory without a SKILL.md is not a skill."""
-    if not skills_dir.is_dir():
-        return set()
-    return {p.name for p in skills_dir.iterdir() if (p / "SKILL.md").is_file()}
+    """Skill names on disk under skills/ (and plugins/*/skills/ for the default dir)."""
+    return set(discover_skill_dirs(REPO_ROOT, skills_dir).keys())
 
 
 def in_scope(rule: dict, skill: str) -> bool:

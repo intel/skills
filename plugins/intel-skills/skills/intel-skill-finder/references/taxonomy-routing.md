@@ -48,6 +48,13 @@ scripts, or PyTorch workloads to Intel GPUs/XPU. Distinguish between:
 - Mechanical execution ("port my PyTorch repo to XPU", "rewrite CUDA calls") ->
   mechanical porting skill.
 
+### Intel GPU Kernel Programming (ESIMD / Xe2)
+Covers writing and optimizing low-level Explicit SIMD (ESIMD) kernels for Intel
+Xe2 GPUs in SYCL/DPC++ (2D block loads/stores, DPAS matrix operations, SLM
+bank/layout optimization, named-barrier pipelining, and gather/scatter access
+patterns). Always check live `list --json` output for current ESIMD skill slugs
+and any newly added catalog domains.
+
 ### Intel Data Parallel NumPy (`dpnp` and `dpctl`)
 Covers NumPy-compatible array computing on Intel CPUs and GPUs: installation
 and quickstart, NumPy/CuPy migration readiness and fallbacks, file I/O (`.npy`,
