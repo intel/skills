@@ -6,7 +6,6 @@ import SkillFilters from '../components/SkillFilters.astro';
 import CatalogTabs from '../components/CatalogTabs.astro';
 import SkillGroupCard from '../components/SkillGroupCard.astro';
 import SkillGroupDetail from '../components/SkillGroupDetail.astro';
-import GithubIcon from '../components/GithubIcon.astro';
 import InstallCommand from '../components/InstallCommand.astro';
 import {
   skills,
@@ -18,83 +17,124 @@ import {
 import { skillGroups } from '../lib/groups';
 import { showSkillStatus } from '../lib/features';
 
-const browsePanelId = 'catalog-panel-browse';
-const bundlesPanelId = 'catalog-panel-bundles';
+const browsePanelId = 'panel-all';
+const bundlesPanelId = 'panel-bundles';
 /** Hide the Bundles tab when skills.sh.json is missing or has no groupings. */
 const showBundles = skillGroups.length > 0;
 
 const CATALOG_REPO_URL = 'https://github.com/intel/skills';
-/** Without --skill, the same command opens the catalog and lets you pick. */
 const CATALOG_INSTALL_COMMAND = 'npx skills add intel/skills';
 
-// Resolved when the site is built, so a rebuild rolls the copyright year over.
-const year = new Date().getFullYear();
-
-// Keys here must match the `data-facet-<key>` attributes on the grid items and
-// the group list in the filtering script below.
 const facetGroups = [
   ...(showSkillStatus
     ? [{ key: 'status', legend: 'Status', facets: statusFacets }]
     : []),
-  { key: 'hw', legend: 'Hardware', facets: hwClassFacets, colorByValue: true },
+  { key: 'hw', legend: 'Hardware', facets: hwClassFacets, isHardware: true },
   { key: 'product', legend: 'Products', facets: productFacets },
   { key: 'validated', legend: 'Validated on', facets: validatedOnFacets },
 ];
 ---
 
 <Layout
-  title="Agent Skills"
-  description="Browse the agent skills catalog and copy the command to install any skill."
+  title="Agent Skills | Intel®"
+  description="Agent Skills for running, porting, profiling, and tuning code on Intel® CPUs, GPUs, and the libraries and runtimes behind them."
 >
   <div class="page">
-    <header class="header">
-      <div class="header__top">
-        <h1 class="header__title">Agent Skills</h1>
+    <header class="page-header">
+      <div class="page-header__top">
+        <h1>Agent Skills</h1>
+        <div class="page-header__actions">
+          <button
+            class="theme-toggle"
+            type="button"
+            aria-label="Dark theme"
+            aria-pressed="false"
+            data-theme-toggle
+          >
+            <svg class="sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+            <svg class="moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+          </button>
+          <a
+            class="repo-link"
+            href={CATALOG_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg aria-hidden="true"><use href="#i-github"></use></svg>
+            <span>intel/skills</span>
+            <span class="sr-only"> on GitHub (opens in a new tab)</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="page-header__intro">
+        <p>
+          Skills for running, porting, profiling, and tuning code on Intel® CPUs, GPUs,
+          and the libraries and runtimes behind them. Find one below and install it with
+          a single command.
+        </p>
+        <InstallCommand command={CATALOG_INSTALL_COMMAND} id="cmd-all" />
+      </div>
+
+      <p class="page-header__link">
         <a
-          class="repo-link"
-          href={CATALOG_REPO_URL}
+          class="text-link"
+          href="https://swcatalog.intel.com/developers"
           target="_blank"
           rel="noopener noreferrer"
         >
-          <GithubIcon class="repo-link__icon" />
-          <span>intel/skills</span>
+          Explore more on Intel® Software Catalog<span class="sr-only"> (opens in a new tab)</span><svg aria-hidden="true"><use href="#i-chev-right"></use></svg>
         </a>
-      </div>
-
-      <div class="header__intro">
-        <p class="header__lede">
-          <span class="header__hook">
-            Skills for running, porting, profiling, and tuning code on Intel CPUs, GPUs,
-            and the libraries and runtimes behind them.
-          </span>{' '}
-          Find one below and install it with a single command.
-        </p>
-        <InstallCommand command={CATALOG_INSTALL_COMMAND} />
-      </div>
+      </p>
     </header>
 
-    <main>
+    <main id="content" tabindex="-1">
       {
         showBundles ? (
           <CatalogTabs browsePanelId={browsePanelId} bundlesPanelId={bundlesPanelId} />
         ) : null
       }
 
-      <div
+      {
+        showBundles ? (
+          <section
+            id={bundlesPanelId}
+            data-catalog-panel="bundles"
+            role="tabpanel"
+            aria-labelledby="tab-bundles"
+            tabindex="0"
+          >
+            <div data-group-list>
+              <p class="lede">
+                Curated bundles for common Intel® CPU and GPU workflows — choose one to
+                see its skills and install them.
+              </p>
+
+              <div class="grid grid--bundles" data-group-grid>
+                {skillGroups.map((group) => <SkillGroupCard group={group} />)}
+              </div>
+            </div>
+
+            {skillGroups.map((group) => <SkillGroupDetail group={group} />)}
+          </section>
+        ) : null
+      }
+
+      <section
         id={browsePanelId}
-        data-catalog-panel="browse"
+        data-catalog-panel="all"
         role={showBundles ? 'tabpanel' : undefined}
-        aria-labelledby={showBundles ? 'catalog-tab-browse' : undefined}
+        aria-labelledby={showBundles ? 'tab-all' : undefined}
+        tabindex={showBundles ? 0 : undefined}
         hidden={showBundles ? true : undefined}
       >
         <SkillFilters groups={facetGroups} />
 
         <ul class="grid" data-skill-grid>
           {
-            skills.map((skill, index) => (
+            skills.map((skill) => (
               <li
                 class="grid__item"
-                style={`--i:${index}`}
                 data-skill-item
                 data-search={skill.searchText}
                 {...(showSkillStatus ? { 'data-facet-status': skill.statusLabel } : {})}
@@ -102,60 +142,104 @@ const facetGroups = [
                 data-facet-product={skill.products.join('|')}
                 data-facet-validated={skill.validatedOn.join('|')}
               >
-                <SkillCard skill={skill} />
+                <SkillCard skill={skill} idPrefix="all" />
               </li>
             ))
           }
         </ul>
 
         <p class="empty" data-empty-state hidden>
-          No skills match. Try fewer filters or a different search term.
+          No skills match your search and filters.
         </p>
-      </div>
-
-      {
-        showBundles ? (
-          <div
-            id={bundlesPanelId}
-            data-catalog-panel="bundles"
-            role="tabpanel"
-            aria-labelledby="catalog-tab-bundles"
-          >
-            <div data-group-list>
-              <p class="groups-lede">
-                Curated bundles for common Intel CPU and GPU workflows — choose one to see its
-                skills and install them.
-              </p>
-
-              <ul class="group-grid" data-group-grid>
-                {
-                  skillGroups.map((group, index) => (
-                    <li class="group-grid__item" style={`--i:${index}`}>
-                      <SkillGroupCard group={group} index={index} />
-                    </li>
-                  ))
-                }
-              </ul>
-            </div>
-
-            {skillGroups.map((group) => <SkillGroupDetail group={group} />)}
-          </div>
-        ) : null
-      }
+      </section>
     </main>
-
-    <footer class="footer">
-      <p class="footer__copyright">Copyright &copy; {year}, Intel Corporation</p>
-    </footer>
-
-    {skills.map((skill) => <SkillDialog skill={skill} />)}
   </div>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <div class="site-footer__row">
+        <nav aria-label="Legal">
+          <ul>
+            <li>
+              <a href="https://www.intel.com/content/www/us/en/company-overview/company-overview.html">
+                Company Overview
+              </a>
+            </li>
+            <li>
+              <a href="https://www.intel.com/content/www/us/en/legal/terms-of-use.html">
+                Terms of Use
+              </a>
+            </li>
+            <li>
+              <a href="https://www.intel.com/content/www/us/en/legal/trademarks.html">
+                *Trademarks
+              </a>
+            </li>
+            <li>
+              <a href="https://www.intel.com/content/www/us/en/privacy/intel-cookie-notice.html">
+                Cookies
+              </a>
+            </li>
+            <li>
+              <a href="https://www.intel.com/content/www/us/en/privacy/intel-privacy-notice.html">
+                Privacy
+              </a>
+            </li>
+          </ul>
+        </nav>
+        <span class="swc">
+          Discover more on the <a href="https://swcatalog.intel.com/">Intel® Software Catalog</a>
+        </span>
+      </div>
+      <p class="legal">
+        © Intel Corporation. Intel, the Intel logo, and other Intel marks are trademarks
+        of Intel Corporation or its subsidiaries. Other names and brands may be claimed as
+        the property of others.
+      </p>
+    </div>
+  </footer>
+
+  {skills.map((skill) => <SkillDialog skill={skill} />)}
+
+  <div class="sr-only" id="announce" role="status" aria-live="polite"></div>
 </Layout>
 
 <script>
-  const COPY_FEEDBACK_MS = 1800;
+  const COPY_FEEDBACK_MS = 1600;
+  const ANNOUNCE_CLEAR_MS = 1800;
 
-  /** Copies text without the async clipboard API, for non-secure origins. */
+  /* ── Screen-reader live region ── */
+  const announceEl = document.getElementById('announce');
+  let announceTimer: number | undefined;
+  function announce(msg: string) {
+    if (!announceEl) return;
+    announceEl.textContent = msg;
+    window.clearTimeout(announceTimer);
+    announceTimer = window.setTimeout(() => {
+      announceEl.textContent = '';
+    }, ANNOUNCE_CLEAR_MS);
+  }
+
+  /* ── Theme toggle ── */
+  const themeBtn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const syncThemeBtn = () => {
+    themeBtn?.setAttribute(
+      'aria-pressed',
+      String(document.documentElement.classList.contains('dark')),
+    );
+  };
+  themeBtn?.addEventListener('click', () => {
+    const isDark = document.documentElement.classList.toggle('dark');
+    syncThemeBtn();
+    try {
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    } catch {
+      /* storage blocked (opaque origin / privacy mode) */
+    }
+  });
+  syncThemeBtn();
+
+  /* ── Copy command ── */
   function copyWithFallback(text: string): boolean {
     const scratch = document.createElement('textarea');
     scratch.value = text;
@@ -175,45 +259,95 @@ const facetGroups = [
     return copied;
   }
 
-  function showCopyResult(button: HTMLButtonElement, succeeded: boolean) {
-    const label = button.querySelector('.install__copy-label');
-    if (!label) return;
+  function showCopyFeedback(button: HTMLButtonElement) {
+    announce('Install command copied');
+    if (button.dataset.copied !== undefined) return;
 
-    const original = button.dataset.originalLabel ?? label.textContent ?? 'Copy';
-    button.dataset.originalLabel = original;
-    button.dataset.state = succeeded ? 'copied' : 'failed';
-    label.textContent = succeeded ? 'Copied' : 'Press Ctrl+C';
+    const useEl = button.querySelector('use');
+    button.dataset.copied = '';
+    if (useEl) useEl.setAttribute('href', '#i-check');
+    button.setAttribute('aria-label', 'Copied');
 
-    window.clearTimeout(Number(button.dataset.resetTimer));
-    button.dataset.resetTimer = String(
-      window.setTimeout(() => {
-        label.textContent = original;
-        delete button.dataset.state;
-      }, COPY_FEEDBACK_MS),
-    );
+    window.setTimeout(() => {
+      delete button.dataset.copied;
+      if (useEl) useEl.setAttribute('href', '#i-copy');
+      button.setAttribute('aria-label', 'Copy');
+    }, COPY_FEEDBACK_MS);
   }
 
   async function copyCommand(button: HTMLButtonElement) {
     const command = button.dataset.copy;
     if (!command) return;
 
-    // The async clipboard API needs a secure context, which a file:// or plain
-    // http:// preview is not, so fall back to a selection-based copy.
     if (navigator.clipboard?.writeText) {
       try {
         await navigator.clipboard.writeText(command);
-        showCopyResult(button, true);
+        showCopyFeedback(button);
         return;
       } catch {
-        /* fall through */
+        /* fall through to non-secure fallback */
       }
     }
-    showCopyResult(button, copyWithFallback(command));
+    copyWithFallback(command);
+    showCopyFeedback(button);
   }
 
+  /* ── Tag overflow popovers ── */
+  function closePops(except?: Element | null) {
+    document.querySelectorAll<HTMLButtonElement>('.more__btn[aria-expanded="true"]').forEach((b) => {
+      if (b === except) return;
+      b.setAttribute('aria-expanded', 'false');
+      const controls = b.getAttribute('aria-controls');
+      const pop = controls ? document.getElementById(controls) : null;
+      if (pop) pop.hidden = true;
+    });
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const open = document.querySelector<HTMLButtonElement>('.more__btn[aria-expanded="true"]');
+    if (!open) return;
+    closePops();
+    open.focus();
+    event.preventDefault();
+  });
+
+  /* ── Skill dialogs ── */
+  const dialogTriggers = new WeakMap<HTMLDialogElement, HTMLElement>();
+
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>('[data-skill-dialog]')) {
+    dialog.addEventListener('close', () => {
+      dialogTriggers.get(dialog)?.focus();
+    });
+  }
+
+  /* ── Delegated click handler ── */
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+
+    const more = target.closest<HTMLButtonElement>('.more__btn');
+    if (more) {
+      event.stopPropagation();
+      closePops(more);
+      const on = more.getAttribute('aria-expanded') !== 'true';
+      more.setAttribute('aria-expanded', String(on));
+      const controls = more.getAttribute('aria-controls');
+      const pop = controls ? document.getElementById(controls) : null;
+      if (pop) {
+        pop.style.left = '';
+        pop.style.right = '';
+        pop.hidden = !on;
+        if (on && pop.getBoundingClientRect().right > window.innerWidth - 16) {
+          pop.style.left = 'auto';
+          pop.style.right = '0';
+        }
+      }
+      return;
+    }
+    if (!target.closest('.more__pop')) {
+      closePops();
+    }
 
     const copyButton = target.closest<HTMLButtonElement>('[data-copy]');
     if (copyButton) {
@@ -226,156 +360,113 @@ const facetGroups = [
       const dialog = document.querySelector<HTMLDialogElement>(
         `[data-skill-dialog="${CSS.escape(card.dataset.skillCard!)}"]`,
       );
-      dialog?.showModal();
+      if (dialog) {
+        dialogTriggers.set(dialog, card);
+        dialog.showModal();
+      }
       return;
     }
 
-    const groupCard = target.closest<HTMLElement>('[data-group-card]');
-    if (groupCard) {
-      lastGroupCard = groupCard;
-      showGroupDetail(groupCard.dataset.groupCard!);
+    const closeBtn = target.closest<HTMLButtonElement>('[data-dialog-close]');
+    if (closeBtn) {
+      closeBtn.closest<HTMLDialogElement>('dialog')?.close();
       return;
     }
 
-    const groupBack = target.closest<HTMLElement>('[data-group-back]');
-    if (groupBack) {
-      showGroupList();
-      return;
-    }
-
-    // A click that lands on the dialog element itself is on its backdrop:
-    // the content sits in child elements, which `closest` would have matched.
     if (target instanceof HTMLDialogElement && target.hasAttribute('data-skill-dialog')) {
       target.close();
     }
   });
 
-  // Return focus to the card that opened the dialog, so keyboard users do not
-  // get dropped back at the top of the document.
-  for (const dialog of document.querySelectorAll<HTMLDialogElement>('[data-skill-dialog]')) {
-    dialog.addEventListener('close', () => {
-      const name = dialog.dataset.skillDialog!;
-      const selector = `[data-skill-card="${CSS.escape(name)}"]`;
-      const bundlesPanel = document.querySelector<HTMLElement>('[data-catalog-panel="bundles"]');
-      const activeDetail =
-        bundlesPanel && !bundlesPanel.hidden
-          ? bundlesPanel.querySelector<HTMLElement>('[data-group-detail]:not([hidden])')
-          : null;
-      const opener =
-        activeDetail?.querySelector<HTMLElement>(selector) ??
-        document.querySelector<HTMLElement>(selector);
-      opener?.focus();
-    });
-  }
-
-  /* ----------------------------- bundle drill-down -------------------------- */
-
-  const bundlesPanel = document.querySelector<HTMLElement>('[data-catalog-panel="bundles"]');
-  const groupList = bundlesPanel?.querySelector<HTMLElement>('[data-group-list]');
-  const groupDetails = bundlesPanel
-    ? [...bundlesPanel.querySelectorAll<HTMLElement>('[data-group-detail]')]
-    : [];
-  let lastGroupCard: HTMLElement | null = null;
-
-  function showGroupList() {
-    groupList?.removeAttribute('hidden');
-    for (const detail of groupDetails) {
-      detail.hidden = true;
-    }
-    lastGroupCard?.focus();
-  }
-
-  function showGroupDetail(id: string) {
-    groupList?.setAttribute('hidden', '');
-    for (const detail of groupDetails) {
-      detail.hidden = detail.dataset.groupDetail !== id;
-    }
-    const heading = bundlesPanel?.querySelector<HTMLElement>(
-      `[data-group-detail="${CSS.escape(id)}"] .group-detail__title`,
-    );
-    heading?.focus();
-  }
-
-  bundlesPanel?.querySelectorAll<HTMLElement>('[data-group-detail]').forEach((detail) => {
-    const title = detail.querySelector<HTMLElement>('.group-detail__title');
-    if (title && !title.hasAttribute('tabindex')) {
-      title.tabIndex = -1;
-    }
-  });
-
-  /* ------------------------------- view tabs ------------------------------ */
-
+  /* ── Tabs + deep-link hash routing (#bundles, #all, #bundle-<id>) ── */
   const tabList = document.querySelector<HTMLElement>('[data-catalog-tabs]');
   const tabButtons = tabList
     ? [...tabList.querySelectorAll<HTMLButtonElement>('[data-catalog-tab]')]
     : [];
   const panels = [...document.querySelectorAll<HTMLElement>('[data-catalog-panel]')];
+  const bundlesPanel = document.querySelector<HTMLElement>('[data-catalog-panel="bundles"]');
+  const groupList = bundlesPanel?.querySelector<HTMLElement>('[data-group-list]');
+  const groupDetails = bundlesPanel
+    ? [...bundlesPanel.querySelectorAll<HTMLElement>('[data-group-detail]')]
+    : [];
+  const validBundleIds = new Set(groupDetails.map((d) => d.dataset.groupDetail!));
 
-  function showCatalogView(view: string) {
+  function route() {
+    closePops();
+    if (!tabList) return;
+
+    const hash = location.hash.slice(1) || 'bundles';
+    const tab = hash === 'all' ? 'all' : 'bundles';
+    const rawBundle = hash.startsWith('bundle-') ? hash.slice(7) : null;
+    const activeBundle = rawBundle && validBundleIds.has(rawBundle) ? rawBundle : null;
+
     for (const button of tabButtons) {
-      const active = button.dataset.catalogTab === view;
-      button.setAttribute('aria-selected', active ? 'true' : 'false');
-      button.tabIndex = active ? 0 : -1;
+      const on = button.dataset.catalogTab === tab;
+      button.setAttribute('aria-selected', String(on));
+      button.tabIndex = on ? 0 : -1;
     }
     for (const panel of panels) {
-      const active = panel.dataset.catalogPanel === view;
-      panel.hidden = !active;
+      panel.hidden = panel.dataset.catalogPanel !== tab;
     }
-    if (view !== 'bundles') {
-      showGroupList();
+
+    if (bundlesPanel && groupList) {
+      groupList.hidden = activeBundle !== null;
+      for (const detail of groupDetails) {
+        detail.hidden = detail.dataset.groupDetail !== activeBundle;
+      }
     }
   }
 
   tabList?.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>('[data-catalog-tab]');
     if (!button) return;
-    showCatalogView(button.dataset.catalogTab!);
+    location.hash = button.dataset.catalogTab === 'all' ? 'all' : 'bundles';
   });
 
   tabList?.addEventListener('keydown', (event) => {
-    if (!(event.target instanceof HTMLButtonElement) || !event.target.dataset.catalogTab) return;
-    const index = tabButtons.indexOf(event.target);
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const index = tabButtons.indexOf(document.activeElement as HTMLButtonElement);
     if (index < 0) return;
 
-    let next = index;
-    if (event.key === 'ArrowRight') next = (index + 1) % tabButtons.length;
-    else if (event.key === 'ArrowLeft') next = (index - 1 + tabButtons.length) % tabButtons.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = tabButtons.length - 1;
-    else return;
-
-    event.preventDefault();
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? tabButtons.length - 1
+          : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabButtons.length) % tabButtons.length;
     tabButtons[next]!.focus();
-    showCatalogView(tabButtons[next]!.dataset.catalogTab!);
+    tabButtons[next]!.click();
+    event.preventDefault();
   });
 
-  /* ----------------------------- grid entrance ---------------------------- */
+  let lastGroupCard: HTMLElement | null = null;
 
-  const grid = document.querySelector<HTMLElement>('[data-skill-grid]');
-  const groupGrid = document.querySelector<HTMLElement>('[data-group-grid]');
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const groupCard = target.closest<HTMLElement>('[data-group-card]');
+    if (groupCard) lastGroupCard = groupCard;
+  });
 
-  function settleGridEntrance(gridEl: HTMLElement | null) {
-    if (!gridEl) return;
-    const settle = () => gridEl.classList.add('grid--settled');
-    const entrances = gridEl
-      .getAnimations({ subtree: true })
-      .filter((a) => (a as CSSAnimation).animationName === 'rise-in');
-
-    if (entrances.length) {
-      Promise.allSettled(entrances.map((a) => a.finished)).then(settle);
-    } else {
-      settle();
+  window.addEventListener('hashchange', () => {
+    route();
+    const hash = location.hash.slice(1);
+    if (hash.startsWith('bundle-') && validBundleIds.has(hash.slice(7))) {
+      const heading = bundlesPanel?.querySelector<HTMLElement>(
+        `[data-group-detail="${CSS.escape(hash.slice(7))}"] .bundle-detail__head h2`,
+      );
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
+    } else if (hash === 'bundles' || hash === '') {
+      lastGroupCard?.focus({ preventScroll: true });
     }
-  }
+  });
 
-  // Retires the entrance animation once the last card has landed, so filtering
-  // shows and hides instantly instead of replaying it. Driven by the animations
-  // themselves rather than a guessed timeout.
-  settleGridEntrance(grid);
-  settleGridEntrance(groupGrid);
+  route();
 
-  /* ------------------------------- filtering ------------------------------ */
-
+  /* ── Search + faceted filtering ── */
   const filters = document.querySelector<HTMLElement>('[data-filters]');
   const search = document.querySelector<HTMLInputElement>('#skill-search');
   const items = [...document.querySelectorAll<HTMLElement>('[data-skill-item]')];
@@ -384,18 +475,15 @@ const facetGroups = [
   const status = document.querySelector<HTMLElement>('[data-filters-status]');
   const clearButton = document.querySelector<HTMLButtonElement>('[data-clear-filters]');
 
-  /** Badge dimensions a skill can be filtered on, keyed as in `facetGroups`. */
   const GROUPS = (filters?.dataset.facetGroups ?? '').split(',').filter(Boolean);
   type Group = string;
 
   if (filters && search && items.length) {
-    /** The values an item carries for one badge dimension. */
     const valuesOf = (item: HTMLElement, group: Group): string[] =>
       (item.dataset[`facet${group[0]!.toUpperCase()}${group.slice(1)}`] ?? '')
         .split('|')
         .filter(Boolean);
 
-    /** Selection within a group is OR; a group with nothing selected is inert. */
     const matchesGroup = (item: HTMLElement, group: Group, selected: Set<string>) =>
       selected.size === 0 || valuesOf(item, group).some((value) => selected.has(value));
 
@@ -413,15 +501,9 @@ const facetGroups = [
         `[data-facet-group="${group}"] .chip[data-facet-value]`,
       );
 
-    /** Every whitespace-separated term must appear somewhere in the skill. */
     const matchesSearch = (item: HTMLElement, terms: string[]) =>
       terms.every((term) => item.dataset.search!.includes(term));
 
-    /**
-     * Recounts each chip against the other filters but not its own group, which
-     * is the usual faceted-search behaviour: within a group the options stay
-     * additive, so selecting one never blanks out its siblings.
-     */
     function updateChipCounts(terms: string[], selections: Map<Group, Set<string>>) {
       for (const group of GROUPS) {
         const candidates = items.filter(
@@ -441,14 +523,17 @@ const facetGroups = [
           const input = chip.querySelector<HTMLInputElement>('.chip__input')!;
 
           chip.querySelector('[data-facet-count]')!.textContent = String(count);
-          // Never disable a chip the user has ticked; they need it to untick.
           input.disabled = count === 0 && !input.checked;
         }
       }
     }
 
     function apply() {
-      const terms = search!.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const terms = search!.value
+        .replace(/®/g, '')
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
       const selections = new Map(GROUPS.map((group) => [group, selectionOf(group)]));
       const isFiltered =
         terms.length > 0 || GROUPS.some((group) => selections.get(group)!.size > 0);
@@ -465,19 +550,11 @@ const facetGroups = [
       updateChipCounts(terms, selections);
 
       if (emptyState) emptyState.hidden = visible > 0;
-      if (clearButton) clearButton.hidden = !isFiltered;
-
-      // The status row is revealed before its text is written, so the live
-      // region is already in the accessibility tree when the count lands and
-      // screen readers announce it. It stays empty until something is
-      // filtered, so the page does not open by announcing the catalog size.
-      status?.classList.toggle('filters__status--active', isFiltered);
+      if (status) status.hidden = !isFiltered;
       if (resultCount) {
-        resultCount.textContent = !isFiltered
-          ? ''
-          : visible === 0
-            ? 'No matching skills'
-            : `${visible} matching ${visible === 1 ? 'skill' : 'skills'}`;
+        resultCount.textContent = isFiltered
+          ? `${visible} matching ${visible === 1 ? 'skill' : 'skills'}`
+          : '';
       }
     }
 
@@ -497,150 +574,150 @@ const facetGroups = [
 </script>
 
 <style>
-  /* Above the fixed aurora backdrop. */
   .page {
-    position: relative;
-    z-index: 1;
-    max-width: 76rem;
+    max-width: 1216px;
     margin: 0 auto;
-    padding: 3rem 1.5rem 4rem;
+    padding: 48px 24px 64px;
   }
 
-  @keyframes rise-in {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
+  main:focus {
+    outline: none;
   }
 
-  /* `backwards` holds the start frame through the delay, so nothing appears
-     before its turn. */
-  .header,
-  .grid__item,
-  .group-grid__item,
-  .footer {
-    animation: rise-in 0.55s cubic-bezier(0.22, 0.7, 0.28, 1) backwards;
+  [role='tabpanel']:focus-visible {
+    outline-offset: 8px;
   }
 
-  .header {
-    animation-delay: 60ms;
+  /* ── Page header ── */
+  .page-header {
+    margin-bottom: 24px;
   }
 
-  /* Capped: a 33rd card at 33 × 45ms would keep the reader waiting 1.5s. Past
-     the twelfth the stagger stops growing. */
-  .grid__item {
-    animation-delay: calc(200ms + min(var(--i, 0), 12) * 45ms);
-  }
-
-  .group-grid__item {
-    animation-delay: calc(200ms + min(var(--i, 0), 12) * 45ms);
-  }
-
-  /* Filtering toggles `hidden`, and leaving display:none restarts an element's
-     animations — so without this every filter change replays the entrance,
-     staggered delays and all, which drags badly while typing a search. The
-     grid is marked settled once the load animation has run. */
-  .grid--settled .grid__item,
-  .grid--settled .group-grid__item {
-    animation: none;
-  }
-
-  .footer {
-    animation-delay: 300ms;
-  }
-
-  .header {
-    margin-bottom: 1.25rem;
-  }
-
-  .header__intro {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.625rem 1.25rem;
-  }
-
-  /* Top-aligned rather than baseline-aligned: the two are too different in size
-     for a shared baseline to read as alignment — it just parks the pill low. */
-  .header__top {
+  .page-header__top {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    /* Spacing below the title lives here, not on the h1: flex centres the
-       margin box, so a margin on the h1 would offset it from the pill by half
-       the margin. */
-    margin-bottom: 0.5rem;
+    gap: 8px 24px;
+    margin-bottom: 16px;
+  }
+
+  .page-header h1 {
+    font-size: clamp(28px, 4.2vw, 44px);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+
+  .page-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .page-header__intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 16px 20px;
+    margin-bottom: 20px;
+  }
+
+  .page-header__intro p {
+    flex: 1 1 480px;
+    max-width: 640px;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  @media (min-width: 768px) {
+    .page-header__intro {
+      justify-content: space-between;
+    }
+
+    .page-header__intro p {
+      margin-right: 48px;
+    }
   }
 
   .repo-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.4375rem 1rem;
+    gap: 8px;
+    height: 36px;
+    padding: 0 16px;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius-pill);
-    color: var(--text);
-    font-size: 0.875rem;
+    border-radius: 9999px;
+    color: var(--text-body);
+    font-size: 14px;
     font-weight: 500;
-    text-decoration: none;
     white-space: nowrap;
-    transition:
-      border-color 0.15s ease,
-      color 0.15s ease;
   }
 
   .repo-link:hover {
-    border-color: var(--link-external);
-    color: var(--link-external);
+    background: var(--bg-muted);
+    text-decoration: none;
   }
 
-  .repo-link :global(.repo-link__icon) {
-    width: 1.125rem;
-    height: 1.125rem;
-    flex: none;
+  .repo-link svg {
+    width: 16px;
+    height: 16px;
   }
 
-  .header__intro :global(.install) {
-    flex: 0 0 auto;
-    padding: 0.25rem 0.25rem 0.25rem 0.75rem;
+  .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9999px;
+    color: var(--text-body);
   }
 
-  /* Intel sets display headings in IntelOne Display at weight 500 with -0.01em
-     tracking; the reference page's hero is 56px. */
-  .header__title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(1.75rem, 1.1rem + 2vw, 2.75rem);
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    line-height: 1.1;
+  .theme-toggle:hover {
+    background: var(--bg-muted);
   }
 
-  .header__lede {
-    flex: 1 1 26rem;
-    max-width: 52rem;
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 1rem;
-    line-height: 1.45;
+  .theme-toggle svg {
+    display: block;
+    width: 18px;
+    height: 18px;
   }
 
-  /* Full-contrast lead clause, muted supporting detail — the emphasis pattern
-     intel.com uses under its hero headlines. */
-  .header__hook {
-    color: var(--text);
-    font-weight: 500;
+  .theme-toggle .moon {
+    display: none;
+  }
+
+  :global(.dark) .theme-toggle .sun {
+    display: none;
+  }
+
+  :global(.dark) .theme-toggle .moon {
+    display: block;
+  }
+
+  .page-header__link {
+    margin-top: 0;
+  }
+
+  /* ── Grids ── */
+  .lede {
+    margin-bottom: 24px;
+    color: var(--text-secondary);
   }
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
-    gap: 1rem;
-    margin: 0;
-    padding: 0;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
     list-style: none;
+    padding: 0;
+  }
+
+  .grid--bundles {
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   }
 
   .grid__item {
@@ -651,47 +728,69 @@ const facetGroups = [
     display: none;
   }
 
-  .groups-lede {
-    max-width: 42rem;
-    margin: 0 0 1.25rem;
-    color: var(--text-muted);
-    font-size: 0.9375rem;
-    line-height: 1.45;
-  }
-
-  .group-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-    gap: 1rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .group-grid__item {
-    display: flex;
-  }
-
   [data-group-list][hidden] {
     display: none;
   }
 
   .empty {
-    margin: 2.5rem 0 0;
-    color: var(--text-muted);
+    padding: 48px 24px;
+    border: 1px dashed var(--border);
     text-align: center;
+    color: var(--text-secondary);
   }
 
-  .footer {
-    margin-top: 3rem;
-    padding-top: 1.25rem;
+  .empty[hidden] {
+    display: none;
+  }
+
+  /* ── Footer ── */
+  .site-footer {
+    background: var(--footer-bg);
     border-top: 1px solid var(--border);
+    padding: 24px 0;
+    font-size: 14px;
+    color: var(--text-secondary);
   }
 
-  .footer__copyright {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.6875rem;
-    text-align: center;
+  .site-footer__inner {
+    max-width: 1216px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  .site-footer__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .site-footer nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    list-style: none;
+    padding: 0;
+  }
+
+  .site-footer a {
+    color: var(--text-body);
+  }
+
+  .site-footer .swc a {
+    color: var(--primary);
+  }
+
+  .site-footer .legal {
+    margin-top: 12px;
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  @media (max-width: 767px) {
+    .page-header__intro p {
+      flex-basis: 100%;
+    }
   }
 </style>

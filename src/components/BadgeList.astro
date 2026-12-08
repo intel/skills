@@ -1,83 +1,136 @@
 ---
-import Badge from './Badge.astro';
-import type { BadgeVariant } from './Badge.astro';
 import type { Skill } from '../lib/skills';
 import { showSkillStatus } from '../lib/features';
 
 interface Props {
   skill: Skill;
-  /** Cap on product badges, so cards stay a uniform height. Omit to show all. */
-  maxProducts?: number;
+  /** Maximum visible tags before collapsing the rest into a "+N" popover. Omit to show all. */
+  maxTags?: number;
+  /** Unique prefix for the overflow popover id when the same skill appears in multiple places. */
+  idPrefix?: string;
 }
 
-const { skill, maxProducts } = Astro.props;
+const { skill, maxTags, idPrefix = 'card' } = Astro.props;
 
-const HW_CLASS_VARIANTS = new Set(['cpu', 'gpu', 'npu', 'accelerator']);
-const hwVariant: BadgeVariant = HW_CLASS_VARIANTS.has(skill.hwClass)
-  ? (skill.hwClass as BadgeVariant)
-  : 'product';
+interface TagItem {
+  kind: 'hw' | 'product' | 'meta';
+  srLabel: string;
+  text: string;
+  iconId?: string;
+}
 
-const shownProducts =
-  maxProducts === undefined ? skill.products : skill.products.slice(0, maxProducts);
-const hiddenProductCount = skill.products.length - shownProducts.length;
+function hwIconFor(hw: string): string {
+  const lower = hw.toLowerCase();
+  if (lower === 'gpu') return 'i-gpu';
+  if (lower === 'cpu') return 'i-cpu';
+  return 'i-layers';
+}
+
+const allItems: TagItem[] = [];
+
+if (skill.hwClass) {
+  allItems.push({
+    kind: 'hw',
+    srLabel: 'Hardware',
+    text: skill.hwClass,
+    iconId: hwIconFor(skill.hwClass),
+  });
+}
+
+for (const product of skill.products) {
+  allItems.push({
+    kind: 'product',
+    srLabel: 'Intel product',
+    text: product,
+  });
+}
+
+if (showSkillStatus) {
+  allItems.push({
+    kind: 'meta',
+    srLabel: 'Status',
+    text: skill.statusLabel,
+  });
+}
+
+for (const sku of skill.validatedOn) {
+  allItems.push({
+    kind: 'meta',
+    srLabel: 'Validated on',
+    text: sku,
+  });
+}
+
+const hasOverflow = maxTags !== undefined && allItems.length > maxTags;
+const visible = hasOverflow ? allItems.slice(0, maxTags) : allItems;
+const rest = hasOverflow ? allItems.slice(maxTags) : [];
+const popId = `more-${idPrefix}-${skill.name}`;
 ---
 
-<ul class="badges">
+<ul class="tags">
   {
-    showSkillStatus && (
+    visible.map((item) => (
       <li>
-        <Badge variant={skill.statusTone} label="Status">{skill.statusLabel}</Badge>
-      </li>
-    )
-  }
-  {
-    skill.hwClass && (
-      <li>
-        <Badge variant={hwVariant} label="Hardware class">
-          {skill.hwClass}
-        </Badge>
-      </li>
-    )
-  }
-  {
-    shownProducts.map((product) => (
-      <li>
-        <Badge variant="product" label="Intel product">
-          {product}
-        </Badge>
+        {item.kind === 'hw' ? (
+          <span class="tag tag--hw">
+            <svg aria-hidden="true">
+              <use href={`#${item.iconId}`} />
+            </svg>
+            <span class="sr-only">{item.srLabel}: </span>
+            {item.text}
+          </span>
+        ) : item.kind === 'product' ? (
+          <span class="tag tag--primary">
+            <span class="sr-only">{item.srLabel}: </span>
+            {item.text}
+          </span>
+        ) : (
+          <span class="tag tag--outline">
+            <span class="sr-only">{item.srLabel}: </span>
+            {item.text}
+          </span>
+        )}
       </li>
     ))
   }
   {
-    hiddenProductCount > 0 && (
-      <li>
-        <Badge
-          variant="product"
-          title={skill.products.slice(shownProducts.length).join(', ')}
+    hasOverflow && (
+      <li class="more">
+        <button
+          class="tag tag--outline more__btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls={popId}
         >
-          +{hiddenProductCount}
-        </Badge>
+          +{rest.length}
+          <span class="sr-only"> more tags</span>
+        </button>
+        <ul class="tags more__pop" id={popId} hidden>
+          {rest.map((item) => (
+            <li>
+              {item.kind === 'hw' ? (
+                <span class="tag tag--hw">
+                  <svg aria-hidden="true">
+                    <use href={`#${item.iconId}`} />
+                  </svg>
+                  <span class="sr-only">{item.srLabel}: </span>
+                  {item.text}
+                </span>
+              ) : item.kind === 'product' ? (
+                <span class="tag tag--primary">
+                  <span class="sr-only">{item.srLabel}: </span>
+                  {item.text}
+                </span>
+              ) : (
+                <span class="tag tag--outline">
+                  <span class="sr-only">{item.srLabel}: </span>
+                  {item.text}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
       </li>
     )
-  }
-  {
-    skill.validatedOn.map((sku) => (
-      <li>
-        <Badge variant="validated" label="Validated on">
-          {sku}
-        </Badge>
-      </li>
-    ))
   }
 </ul>
-
-<style>
-  .badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-</style>

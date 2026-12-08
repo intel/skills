@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Skill } from './skills';
 import { skills } from './skills';
 import { bundleVisualFor, type BundleVisual } from './bundle-visuals';
+import { addIntelTrademark } from './markdown';
 
 declare const __CATALOG_ROOT__: string;
 const CATALOG_ROOT = __CATALOG_ROOT__;
@@ -89,7 +90,7 @@ function loadSkillGroups(): SkillGroup[] {
 
     groups.push({
       id,
-      title,
+      title: addIntelTrademark(title),
       description: grouping.description?.trim() ?? '',
       skills: resolved,
       installCommand: groupInstallCommand(resolved.map((skill) => skill.name)),

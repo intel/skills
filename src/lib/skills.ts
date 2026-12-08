@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { addIntelTrademark } from './markdown';
 import { parseSkillFrontmatter } from './skill-frontmatter';
 import { presentStatus, type StatusTone } from './status';
 import { showSkillStatus } from './features';
@@ -165,9 +166,13 @@ function loadSkills(): Skill[] {
     const frontmatter = parseSkillFrontmatter(skillMd, name, skillMdPath);
     const description = frontmatter.description;
     const summary = leadSentence(description);
-    const products = splitField(optionalString(entry['intel-products']), ',');
+    const products = splitField(optionalString(entry['intel-products']), ',').map(
+      addIntelTrademark,
+    );
     const hwClass = optionalString(entry['intel-hw-class']);
-    const validatedOn = splitField(optionalString(entry['intel-hw-validated-on']), ';');
+    const validatedOn = splitField(optionalString(entry['intel-hw-validated-on']), ';').map(
+      addIntelTrademark,
+    );
     const rawStatus = optionalString(entry.status);
     const catalogStatus = rawStatus || 'published';
     const status = presentStatus(catalogStatus);
@@ -192,7 +197,7 @@ function loadSkills(): Skill[] {
       // vllm-xpu-run instead"), and matching on that made a search for a
       // runtime return every skill that merely cross-references it. Badge
       // values are included so "arc" or "gpu" finds skills whose prose never
-      // spells the product out.
+      // spells the product out. Strip ® so plain "intel" queries match.
       searchText: [
         name,
         summary,
@@ -202,6 +207,7 @@ function loadSkills(): Skill[] {
         ...validatedOn,
       ]
         .join(' ')
+        .replace(/®/g, '')
         .toLowerCase(),
     });
   }
