@@ -250,7 +250,7 @@
 - name: sglang-xpu-run
   maintainer: "xaleryb"
   external-repo: "https://github.com/intel/gpu-ai-skills"
-  external-commit: "25f6cae233374bf3df421a41017bd557141598cf"
+  external-commit: "dde0c45f41bbcf2505f886df0c7f11849437a0b3"
   external-path: "plugins/intel-gpu-ai-skills/skills/sglang-xpu-run"
   external-license: "Apache-2.0"
   # Level Zero dropped on purpose: runtime detail, not a catalog product facet.
