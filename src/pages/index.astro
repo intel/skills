@@ -268,11 +268,36 @@ const facetGroups = [
     if (useEl) useEl.setAttribute('href', '#i-check');
     button.setAttribute('aria-label', 'Copied');
 
-    window.setTimeout(() => {
-      delete button.dataset.copied;
-      if (useEl) useEl.setAttribute('href', '#i-copy');
-      button.setAttribute('aria-label', 'Copy');
-    }, COPY_FEEDBACK_MS);
+    window.clearTimeout(Number(button.dataset.resetTimer));
+    button.dataset.resetTimer = String(
+      window.setTimeout(() => {
+        delete button.dataset.copied;
+        if (useEl) useEl.setAttribute('href', '#i-copy');
+        button.setAttribute('aria-label', 'Copy');
+      }, COPY_FEEDBACK_MS),
+    );
+  }
+
+  function showCopyFailed(button: HTMLButtonElement) {
+    const codeId = button.getAttribute('aria-describedby');
+    const codeEl = codeId ? document.getElementById(codeId) : null;
+    if (codeEl) {
+      const range = document.createRange();
+      range.selectNodeContents(codeEl);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    }
+
+    button.setAttribute('aria-label', 'Press Ctrl+C to copy');
+    announce('Copy failed; command selected, press Ctrl+C');
+
+    window.clearTimeout(Number(button.dataset.resetTimer));
+    button.dataset.resetTimer = String(
+      window.setTimeout(() => {
+        button.setAttribute('aria-label', 'Copy');
+      }, COPY_FEEDBACK_MS),
+    );
   }
 
   async function copyCommand(button: HTMLButtonElement) {
@@ -288,8 +313,11 @@ const facetGroups = [
         /* fall through to non-secure fallback */
       }
     }
-    copyWithFallback(command);
-    showCopyFeedback(button);
+    if (copyWithFallback(command)) {
+      showCopyFeedback(button);
+    } else {
+      showCopyFailed(button);
+    }
   }
 
   /* ── Tag overflow popovers ── */
@@ -391,11 +419,26 @@ const facetGroups = [
     : [];
   const validBundleIds = new Set(groupDetails.map((d) => d.dataset.groupDetail!));
 
-  function route() {
-    closePops();
+  function isRouteHash(hash: string): boolean {
+    return (
+      hash === '' ||
+      hash === 'bundles' ||
+      hash === 'all' ||
+      (hash.startsWith('bundle-') && validBundleIds.has(hash.slice(7)))
+    );
+  }
+
+  function route(initial = false) {
     if (!tabList) return;
 
-    const hash = location.hash.slice(1) || 'bundles';
+    const rawHash = location.hash.slice(1);
+    if (!initial && !isRouteHash(rawHash)) {
+      return;
+    }
+
+    closePops();
+
+    const hash = isRouteHash(rawHash) ? rawHash || 'bundles' : 'bundles';
     const tab = hash === 'all' ? 'all' : 'bundles';
     const rawBundle = hash.startsWith('bundle-') ? hash.slice(7) : null;
     const activeBundle = rawBundle && validBundleIds.has(rawBundle) ? rawBundle : null;
@@ -449,8 +492,9 @@ const facetGroups = [
   });
 
   window.addEventListener('hashchange', () => {
-    route();
     const hash = location.hash.slice(1);
+    if (!isRouteHash(hash)) return;
+    route();
     if (hash.startsWith('bundle-') && validBundleIds.has(hash.slice(7))) {
       const heading = bundlesPanel?.querySelector<HTMLElement>(
         `[data-group-detail="${CSS.escape(hash.slice(7))}"] .bundle-detail__head h2`,
@@ -464,7 +508,7 @@ const facetGroups = [
     }
   });
 
-  route();
+  route(true);
 
   /* ── Search + faceted filtering ── */
   const filters = document.querySelector<HTMLElement>('[data-filters]');

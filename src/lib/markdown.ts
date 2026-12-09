@@ -18,11 +18,21 @@ export function escapeHtml(text: string): string {
 }
 
 /**
- * Ensures every visible "Intel" carries the ® mark (R-3.4), skipping code spans
- * and occurrences that already have ®.
+ * Ensures visible "Intel" brand mentions carry the ® mark, skipping URLs,
+ * slash-delimited paths, and occurrences that already carry ® / ™ / (R) / (TM).
  */
 export function addIntelTrademark(text: string): string {
-  return text.replace(/\bIntel\b(?!®)/g, 'Intel®');
+  return text
+    .split(/(https?:\/\/\S+)/g)
+    .map((segment, index) => {
+      // Odd indices are captured URLs; leave them untouched.
+      if (index % 2 === 1) return segment;
+      return segment.replace(
+        /(?<![/\w\\])Intel(?![/\w\\])(?!\s*(?:®|™|\((?:R|r|TM|tm)\)))/g,
+        'Intel®',
+      );
+    })
+    .join('');
 }
 
 export function renderInline(text: string): string {
