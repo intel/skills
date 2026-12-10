@@ -43,6 +43,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from skill_paths import discover_skill_dirs, skill_relpath
+
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_SKILLS_DIR = REPO_ROOT / "skills"
 
@@ -51,6 +53,7 @@ DEFAULT_SKILLS_DIR = REPO_ROOT / "skills"
 # These are SkillSpector's; another workflow passes its own with --infra-path.
 INFRA_PATHS = (
     ".github/workflows/skillspector.yml",
+    ".github/scripts/skill_paths.py",
     ".github/scripts/skillspector_baseline.py",
     ".github/scripts/skillspector_gate.py",
     ".github/scripts/skillspector_sarif.py",
@@ -60,19 +63,8 @@ INFRA_PATHS = (
 
 
 def discover_skills(root: Path) -> list[str]:
-    """List skill directory names under `root`.
-
-    A directory without a SKILL.md is not a skill, so it is not scannable either:
-    including it would fan out a matrix job that can only fail on a skill that
-    does not exist.
-    """
-    if not root.exists():
-        return []
-    return sorted(
-        p.name
-        for p in root.iterdir()
-        if p.is_dir() and not p.name.startswith(".") and (p / "SKILL.md").is_file()
-    )
+    """List scannable skill names under `root` (and `plugins/*/skills/` for the default root)."""
+    return sorted(discover_skill_dirs(REPO_ROOT, root).keys())
 
 
 def _ref_exists(ref: str) -> bool:
@@ -110,7 +102,8 @@ def select_skills(
     Returns every skill when the base is unusable or when infra changed, and
     only the changed skills otherwise.
     """
-    all_skills = discover_skills(skills_dir)
+    skill_dirs = discover_skill_dirs(REPO_ROOT, skills_dir)
+    all_skills = sorted(skill_dirs.keys())
 
     if not base or not _ref_exists(base):
         print(
@@ -132,16 +125,16 @@ def select_skills(
         print("Infra changed; scanning all skills.", file=sys.stderr)
         return all_skills
 
-    prefix = f"{skills_dir.relative_to(REPO_ROOT).as_posix()}/"
+    prefixes = [
+        (f"{skill_relpath(skill_dir, REPO_ROOT)}/", name)
+        for name, skill_dir in skill_dirs.items()
+    ]
     changed: set[str] = set()
-    known = set(all_skills)
     for path in paths:
-        if not path.startswith(prefix):
-            continue
-        name = path[len(prefix) :].split("/", 1)[0]
-        # Only scan skills that still exist on disk (skip pure deletions).
-        if name in known:
-            changed.add(name)
+        for prefix, name in prefixes:
+            if path.startswith(prefix):
+                changed.add(name)
+                break
 
     return sorted(changed)
 

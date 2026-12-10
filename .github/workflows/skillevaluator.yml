@@ -141,6 +141,7 @@ jobs:
           skills="$(uv run .github/scripts/changed_skills.py --base "$BASE_REF" \
             --infra-path .github/workflows/skillevaluator.yml \
             --infra-path .github/scripts/changed_skills.py \
+            --infra-path .github/scripts/skill_paths.py \
             --infra-path .github/scripts/skillevaluator_gate.py \
             --infra-path .skillevaluator-baseline.yaml \
             --infra-path .skillevaluator-policy.yaml)"
@@ -248,8 +249,14 @@ jobs:
             echo "::group::${skill}"
             # Actions runs this under `bash -e`, so the status is captured with `||`:
             # exit 1 is a verdict, and must not end the loop at the first skill with one.
+            skill_dir="$(uv run .github/scripts/skill_paths.py --resolve "$skill")" || {
+              echo "::error title=SkillEvaluator error::could not resolve skill path for '${skill}'."
+              echo "::endgroup::"
+              failed=1
+              continue
+            }
             code=0
-            skillevaluator validate "skills/${skill}" \
+            skillevaluator validate "${skill_dir}" \
               --external --policy .skillevaluator-policy.yaml \
               --checks "$TIER1_CHECKS" --no-dedup -c \
               --min-score "$MIN_QUALITY_SCORE" \

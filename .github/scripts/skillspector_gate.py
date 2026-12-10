@@ -69,6 +69,8 @@ import os
 import sys
 from pathlib import Path
 
+from skill_paths import discover_skill_dirs, skill_relpath
+
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_SKILLS_DIR = REPO_ROOT / "skills"
 
@@ -159,10 +161,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    skill_dir = args.skills_dir / args.skill
-    if not (skill_dir / "SKILL.md").is_file():
+    skill_dirs = discover_skill_dirs(REPO_ROOT, args.skills_dir)
+    skill_dir = skill_dirs.get(args.skill)
+    if skill_dir is None or not (skill_dir / "SKILL.md").is_file():
         print(f"No skill named {args.skill!r} under {args.skills_dir}", file=sys.stderr)
         return 1
+    skill_rel = skill_relpath(skill_dir, REPO_ROOT)
 
     if not args.report.is_file():
         print(f"Report not found: {args.report}", file=sys.stderr)
@@ -220,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
         # skill's, not one finding's, and it takes one of the level's ten slots.
         if failures:
             print(
-                f"::error file=skills/{args.skill}/SKILL.md,title="
+                f"::error file={skill_rel}/SKILL.md,title="
                 f"{_prop('SkillSpector gate')}::"
                 f"{_data(headline + ' -- ' + '; '.join(failures))}"
             )
@@ -228,7 +232,7 @@ def main(argv: list[str] | None = None) -> int:
         # Over-threshold findings are the ones a reader has to act on, so they get the
         # slots GitHub will render; under-threshold notables follow.
         for severity, rule, file, line, finding in notable[:budget]:
-            location = f"file=skills/{args.skill}/{file}"
+            location = f"file={skill_rel}/{file}"
             if line:
                 location += f",line={line}"
             print(
