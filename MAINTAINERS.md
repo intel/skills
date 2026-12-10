@@ -359,6 +359,14 @@ pin with `--write`, or with `--check` re-fetches the pinned commit and byte-comp
 is here against it; `check_upstream.py` proposes moving a pin whose directory changed
 upstream; and `upstream_git.py` is the transport both use, fetching only what they need.
 
+`--check` also lists the skills of each tracked upstream at the pinned commit and fails
+when a `SKILL.md` here names one this catalog does not carry, outside code blocks; only
+names with a hyphen count. A failure has four ways out: import the named skill, have
+upstream change the reference, record the pair in `.skill-references.json` with a reason
+starting `POLICY:` (the hand-off is intended, for example upstream keeps that skill out
+of this catalog) or `TRACKED:` (the import is on its way, with the issue), or decline
+the version by closing the sync pull request. An entry that no longer matches fails too.
+
 ## Current state
 
 Recorded here rather than implied, because a repository about evidence should not be
