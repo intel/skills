@@ -307,3 +307,14 @@ def subtree_hashes(work: Path, commit: str, paths: list[str]) -> dict[str, str]:
         if mode == "040000":
             found[relative] = oid
     return found
+
+
+def skill_names(work: Path, commit: str) -> set[str]:
+    """The name of every directory holding a SKILL.md at `commit`, read from trees only."""
+    listing = _git(["ls-tree", "-r", "-z", "--name-only", commit], work)
+    names = set()
+    for path in listing.decode("utf-8").split("\0"):
+        parts = path.split("/")
+        if len(parts) >= 2 and parts[-1] == "SKILL.md":
+            names.add(parts[-2])
+    return names

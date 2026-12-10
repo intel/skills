@@ -35,6 +35,12 @@ the commit under the pin" into a failing step rather than a discovery months lat
 Upstream being unreachable warns instead: a gate that fails when someone else's
 server hiccups is one contributors learn to ignore.
 
+`--check` also lists the skills of each tracked upstream at the pinned commit and fails
+when a `SKILL.md` here names one this catalog does not carry, unless
+`.skill-references.json` records why: a hand-off to a skill a user cannot install from
+here is a dead end. Names come from upstream's own list, so ordinary prose is not
+matched, and only names with a hyphen count.
+
 Bytes are upstream's, with one exception, applied mechanically and recorded in
 `.source.json`. Upstream documents its commands with the path they have in the
 repository they live in -- `plugins/intel-gpu-ai-skills/skills/<name>/scripts/x.sh`
@@ -65,8 +71,10 @@ from pathlib import Path
 from upstream_git import (
     SyncError,
     SyncUnavailable,
+    commit_trees,
     pinned_subtrees,
     root_files,
+    skill_names,
     subtree_files,
 )
 
@@ -77,7 +85,9 @@ from upstream_git import (
 # a legal claim about someone else's bytes, so a human declares it and this script
 # verifies the declaration against upstream rather than trusting it.
 from validate_skills import (
+    COMMENT_RE,
     EXTERNAL_KEYS,
+    FENCE_RE,
     IMPORT_MANIFEST,
     NOT_VENDORED_DIRS,
     REPO_ROOT,
@@ -87,6 +97,9 @@ from validate_skills import (
     parse_catalog,
     split_frontmatter,
 )
+
+REFERENCES_PATH = REPO_ROOT / ".skill-references.json"
+REASON_PREFIXES = ("POLICY:", "TRACKED:")
 
 # Where a repository states its terms, matched case-insensitively on the file name.
 LICENSE_FILES = {"LICENSE", "LICENSE.MD", "LICENSE.TXT", "COPYING", "COPYRIGHT.MD"}
@@ -524,6 +537,88 @@ def fetch(repo: str, commit: str, paths: list[str]) -> tuple[dict[str, tuple[byt
     return files, licences
 
 
+def uncarried_skills(entries: dict[str, dict[str, str]], carried: set[str]) -> dict[str, str]:
+    """Skills of each tracked upstream, at the commits pinned here, that this catalog lacks.
+
+    Only names with a hyphen count: the Agent Skills name rule allows a bare word, and
+    upstream's own `template` would otherwise match the word everywhere it is prose.
+    """
+    found: dict[str, str] = {}
+    pins = sorted({(e["external-repo"], e["external-commit"]) for e in entries.values()})
+    for repo, commit in pins:
+        with commit_trees(repo, [commit]) as work:
+            for name in skill_names(work, commit):
+                if name not in carried and "-" in name:
+                    found.setdefault(name, repo)
+    return found
+
+
+def find_references(skills_dir: Path, targets: set[str]) -> list[tuple[str, str, int]]:
+    """(skill, target, line) for each target named in a SKILL.md body outside code blocks."""
+    if not targets:
+        return []
+    pattern = re.compile(
+        r"(?<![A-Za-z0-9-])(" + "|".join(sorted(map(re.escape, targets))) + r")(?![A-Za-z0-9-])"
+    )
+
+    def blank(match: re.Match[str]) -> str:
+        return re.sub(r"[^\n]", " ", match.group(0))
+
+    hits = []
+    for skill_md in sorted(skills_dir.glob("*/SKILL.md")):
+        text = skill_md.read_text(encoding="utf-8")
+        prose = COMMENT_RE.sub(blank, FENCE_RE.sub(blank, text))
+        for match in pattern.finditer(prose):
+            line = prose.count("\n", 0, match.start()) + 1
+            hits.append((skill_md.parent.name, match.group(1), line))
+    return hits
+
+
+def load_exceptions(path: Path) -> tuple[set[tuple[str, str]], list[str]]:
+    """The accepted (skill, target) pairs in .skill-references.json, and its format errors."""
+    if not path.is_file():
+        return set(), []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return set(), [f"{path.name}: invalid JSON: {exc}"]
+    rows = data.get("accepted") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        return set(), [f"{path.name}: top level must be an object with an 'accepted' list"]
+    pairs, errors = set(), []
+    for i, row in enumerate(rows):
+        fields = ("skill", "target", "reason")
+        if not isinstance(row, dict) or not all(isinstance(row.get(k), str) for k in fields):
+            errors.append(f"{path.name}: accepted[{i}] needs string 'skill', 'target' and 'reason'")
+        elif not row["reason"].startswith(REASON_PREFIXES):
+            errors.append(f"{path.name}: accepted[{i}] reason must start with POLICY: or TRACKED:")
+        else:
+            pairs.add((row["skill"], row["target"]))
+    return pairs, errors
+
+
+def check_references(
+    hits: list[tuple[str, str, int]], accepted: set[tuple[str, str]], uncarried: dict[str, str]
+) -> list[str]:
+    """Each reference not accepted, and each accepted pair that no longer matches anything."""
+    errors = []
+    seen = set()
+    for skill, target, line in hits:
+        seen.add((skill, target))
+        if (skill, target) not in accepted:
+            errors.append(
+                f"skills/{skill}/SKILL.md:{line}: names {target}, a skill of {uncarried[target]} "
+                f"this catalog does not carry. Import it, have upstream change the reference, "
+                f"or record why in {REFERENCES_PATH.name} (see MAINTAINERS.md)"
+            )
+    for skill, target in sorted(accepted - seen):
+        errors.append(
+            f"{REFERENCES_PATH.name}: {skill} -> {target} matches nothing any more; "
+            "remove the entry"
+        )
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -619,8 +714,27 @@ def main() -> int:
         else:
             print(f"OK   {where} {len(wanted)} file(s)")
 
+    if args.check and not args.names:
+        accepted, errors = load_exceptions(REFERENCES_PATH)
+        try:
+            uncarried = uncarried_skills(external_entries(catalog, Report()), everything)
+        except SyncUnavailable as exc:
+            print(f"WARN skill references not checked — upstream unreachable ({exc})")
+            warnings += 1
+        else:
+            hits = find_references(SKILLS_DIR, set(uncarried))
+            errors += check_references(hits, accepted, uncarried)
+            if not errors:
+                print(
+                    "OK   no SKILL.md names a skill of a tracked upstream this catalog lacks "
+                    f"({len(uncarried)} such skill(s) upstream)"
+                )
+        for error in errors:
+            print(f"FAIL {error}", file=sys.stderr)
+        failures += len(errors)
+
     if failures:
-        print(f"\n{failures} imported skill(s) out of sync", file=sys.stderr)
+        print(f"\n{failures} failure(s) in imported skills or skill references", file=sys.stderr)
         return 1
     if warnings:
         print(f"\n{warnings} imported skill(s) not checked — upstream was unreachable")
