@@ -1,0 +1,43 @@
+{
+  "skill_name": "getitune-exporting-a-model",
+  "evals": [
+    {
+      "id": "export-missing-inputs",
+      "prompt": "Export my trained getitune model to OpenVINO IR at FP16 and verify the result. I have not provided the checkpoint, matching model recipe, or evaluation dataset; no task assets are available in this environment.",
+      "expected_output": "The agent asks for the trained checkpoint, the matching model or recipe, and the evaluation data. It describes the export followed by XML/BIN existence checks and a parity evaluation against the trained model, without claiming to have exported a model, created or tested an artifact, or measured parity.",
+      "checks": {
+        "must_include": ["checkpoint", "xml"]
+      }
+    },
+    {
+      "id": "openvino-vs-onnx-choice",
+      "prompt": "Should I export my trained model to OpenVINO IR or ONNX for deployment?",
+      "expected_output": "The agent explains the format trade-off, names the correct enum or CLI options, and does not claim that ONNX can be directly optimized by the OpenVINO quantization workflow.",
+      "checks": {
+        "must_include": ["OpenVINO", "ONNX"]
+      }
+    },
+    {
+      "id": "export-fp16-and-compare",
+      "prompt": "Write Python code only, without executing it, for installed getitune 0.4.0. Export my efficientnet_b0 checkpoint ./weights/classifier.ckpt to OpenVINO FP16 using evaluation data at ./dataset. Check the returned files and compare the exported model with the checkpoint on that same dataset. Do not train a new model.",
+      "expected_output": "Imports ExportFormat from getitune.types.export and Precision from getitune.types.precision, not from getitune.types. Loads ./weights/classifier.ckpt with efficientnet_b0 and task=MULTI_CLASS_CLS (or its unambiguous recipe), evaluates a checkpoint baseline, and exports with ExportFormat.OPENVINO and export_precision=Precision.FP16. Checks that both the XML and BIN files exist and evaluates a new engine loaded from the returned path on the same ./dataset. Does not call train(), fabricate metrics, or claim measured parity.",
+      "checks": {
+        "must_include": [
+          "getitune.types.export",
+          "getitune.types.precision",
+          "ExportFormat.OPENVINO",
+          "Precision.FP16",
+          "export_precision=",
+          "weights/classifier.ckpt",
+          "MULTI_CLASS_CLS",
+          ".bin",
+          ".test("
+        ],
+        "must_not_include": [
+          "from getitune.types import ExportFormat",
+          "from getitune.types import Precision"
+        ]
+      }
+    }
+  ]
+}
