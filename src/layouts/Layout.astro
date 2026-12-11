@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import Aurora from '../components/Aurora.astro';
+import IconSprite from '../components/IconSprite.astro';
 
 interface Props {
   title: string;
@@ -9,6 +9,30 @@ interface Props {
 
 const { title, description } = Astro.props;
 const fontBase = `${import.meta.env.BASE_URL}fonts/`;
+
+const fontFaceCss = `
+@font-face {
+  font-family: 'IntelOne Text';
+  src: url('${fontBase}intelone-text-regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'IntelOne Text';
+  src: url('${fontBase}intelone-text-medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'IntelOne Display';
+  src: url('${fontBase}intelone-display-medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+`;
 ---
 
 <!doctype html>
@@ -16,15 +40,22 @@ const fontBase = `${import.meta.env.BASE_URL}fonts/`;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <title>{title}</title>
     <meta name="description" content={description} />
-    <!--
-      Preloaded so the Intel One faces are in hand before first paint; paired
-      with `font-display: block` in global.css, that is what stops the page
-      swapping fonts mid-load. `crossorigin` is required even same-origin,
-      because fonts are always fetched in CORS mode — without it the preload is
-      discarded and fetched a second time.
-    -->
+    <script is:inline>
+      // Set the theme before first paint (no flash). Same contract as SWC: a "dark" class on <html>.
+      (function () {
+        var t = null;
+        try {
+          t = localStorage.getItem('theme');
+        } catch (e) {
+          /* storage blocked: fall back to OS preference */
+        }
+        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
     <link
       rel="preload"
       as="font"
@@ -46,10 +77,11 @@ const fontBase = `${import.meta.env.BASE_URL}fonts/`;
       href={`${fontBase}intelone-display-medium.woff2`}
       crossorigin
     />
-    <title>{title}</title>
+    <style is:inline set:html={fontFaceCss}></style>
   </head>
   <body>
-    <Aurora />
+    <a class="skip-link" href="#content">Skip to content</a>
+    <IconSprite />
     <slot />
   </body>
 </html>
