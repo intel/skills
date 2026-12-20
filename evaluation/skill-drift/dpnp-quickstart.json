@@ -1,0 +1,42 @@
+{
+  "schema_version": "skill_drift_spec.v1",
+  "baseline": "0.19.1",
+  "targets": {
+    "0.19.1": {
+      "version": "0.19.1",
+      "environment": "CPython 3.11, Linux x86-64, manylinux 2.28",
+      "wheel_tags": [
+        "cp311-cp311-manylinux_2_28_x86_64"
+      ],
+      "sources": {
+        "pypi": {
+          "location": "https://pypi.org/pypi/dpnp/0.19.1/json"
+        }
+      }
+    },
+    "0.21.0": {
+      "version": "0.21.0",
+      "environment": "CPython 3.11, Linux x86-64, manylinux 2.28",
+      "wheel_tags": [
+        "cp311-cp311-manylinux_2_28_x86_64"
+      ],
+      "sources": {
+        "pypi": {
+          "location": "https://pypi.org/pypi/dpnp/0.21.0/json"
+        }
+      }
+    }
+  },
+  "claims": {
+    "pip-wheel-published": {
+      "path": "SKILL.md",
+      "statement": "PyPI publishes an unyanked dpnp wheel matching the target CPython and Linux tag.",
+      "quote": "pip install dpnp\n",
+      "dependency": "unguarded",
+      "check": {
+        "source": "pypi",
+        "pypi_wheel": "dpnp"
+      }
+    }
+  }
+}
