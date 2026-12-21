@@ -12,7 +12,8 @@ name: Harbor oracle smoke
 # requests that cannot affect it.
 #
 # The scored arms (Level 2) are deliberately absent — they need inference
-# credentials no fork can have. See evaluation/harbor/README.md.
+# credentials no fork can have. They run on a schedule on main in
+# harbor-scored.yml. See evaluation/harbor/README.md.
 
 on:
   pull_request:

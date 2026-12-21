@@ -223,6 +223,8 @@ def build_command(
         command += ["--allow-environment-host", host]
     for host in args.allow_agent_host:
         command += ["--allow-agent-host", host]
+    if args.max_budget_usd is not None:
+        command += ["--ak", f"max_budget_usd={args.max_budget_usd:g}"]
     if skill_dir is not None:
         command += [
             "--skill",
@@ -537,6 +539,15 @@ def main() -> int:
     parser.add_argument("--agent", default="claude-code", help="harbor agent (default claude-code)")
     parser.add_argument("--attempts", type=int, default=3, help="attempts per task, per arm")
     parser.add_argument(
+        "--max-budget-usd",
+        type=float,
+        default=None,
+        metavar="X",
+        help="cap each trial's Claude Code spend at X USD (harbor's max_budget_usd), passed to every arm "
+        "alike. A trial that reaches it is an agent error to harbor, so the delta is reported unusable: "
+        "a safety stop, not a cost control. claude-code only.",
+    )
+    parser.add_argument(
         "--previous-ref",
         default=None,
         help="git ref for the 'previous' arm. Omit on a skill's first evaluation.",
@@ -588,6 +599,11 @@ def main() -> int:
         help="exit nonzero when the gate is not met or an arm errored",
     )
     args = parser.parse_args()
+    if args.max_budget_usd is not None:
+        if args.max_budget_usd <= 0:
+            die("--max-budget-usd must be above 0")
+        if args.agent != "claude-code":
+            die(f"--max-budget-usd caps claude-code only; --agent {args.agent} would run uncapped")
 
     args.suite = args.suite or args.skill
     suite = load_suite(args.suite)
