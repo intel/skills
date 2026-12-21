@@ -50,7 +50,8 @@ outline:
 5. How is success verified — what does the agent run to see that it worked?
 6. Which failures have known recovery paths?
 7. What result and evidence does it return?
-8. When should it hand off to another skill instead of continuing?
+8. When should it hand off to another skill instead of continuing? (Name only skills this
+   catalog carries: a user cannot install the others from here.)
 
 A skill that answers 1, 4 and 7 only is a tutorial. The shape to aim for:
 
@@ -240,7 +241,7 @@ python3 tools/validate_skills.py                 # every offline check CI blocks
 python3 tools/validate_skills.py --check-links   # also checks external URLs; needs network
 python3 tools/run_evals.py --validate            # every evals/evals.json against its schema
 python3 tools/lint_task_leakage.py --fail-on-leak 5   # only if you wrote a Harbor task
-python3 tools/sync_external.py --check           # only if you imported a skill
+python3 tools/sync_external.py --check           # if you imported a skill or name another one
 python3 tools/lint_skill_overlap.py --max-overlap 0.75 --min-shared 8 --advisory
 ```
 
@@ -380,6 +381,8 @@ Blocking, keyless, and runnable on a fork:
   of the prompt
 - for an imported skill: `skills.yaml`, `.source.json` and `NOTICE` agree, and the copy is
   still byte-for-byte the pinned upstream commit
+- no `SKILL.md` names, outside code blocks, a skill of a tracked upstream that this catalog
+  does not carry, unless `.skill-references.json` records why
 - `npx … install` writes every skill in the catalog, and `verify` accepts each one and
   rejects an installed copy that was altered
 - a link that answers 404 or 410 — a pointer an agent would follow into nothing; a warning
