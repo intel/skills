@@ -297,7 +297,7 @@ jobs:
             --input-dir downloads --output skillspector.sarif --expect "$expect"
 
       - name: Upload SARIF
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3
         with:
           sarif_file: skillspector.sarif
           # Its own category, so this upload and CodeQL's do not overwrite each
