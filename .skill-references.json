@@ -1,0 +1,4 @@
+{
+  "$comment": "Accepted references from a SKILL.md to a skill of a tracked upstream that this catalog does not carry. Each entry: skill, target, reason starting POLICY: or TRACKED:. tools/sync_external.py --check fails on an unlisted reference and on an entry that matches nothing; see MAINTAINERS.md.",
+  "accepted": []
+}
