@@ -1,7 +1,8 @@
 name: Skills check
 
 # Free dokimi checks: no model, no secret, no cost. Only the first check can fail the run.
-# Results: the run summary, and the reports in the skills-check-reports artifact.
+# Results: the run summary, the reports in the skills-check-reports artifact, and on a pull
+# request a warning on each SKILL.md it changes that has a finding.
 
 on:
   pull_request:
@@ -31,10 +32,10 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       # dokimi-ref is the commit of the `uses:` line: bump the two together.
-      - uses: intel/dokimi/actions/setup@0883b7e92337c5e860a0c340fba8c1d76421851a  # v0.2.0
+      - uses: intel/dokimi/actions/setup@5f1fdf2cba1836b456b1ed8bb61715676d052cec  # v0.3.0
         id: dokimi
         with:
-          dokimi-ref: 0883b7e92337c5e860a0c340fba8c1d76421851a
+          dokimi-ref: 5f1fdf2cba1836b456b1ed8bb61715676d052cec
       - name: Skills and the task.toml of each task suites.json lists load (fails when one cannot load)
         shell: bash
         env:
@@ -45,6 +46,19 @@ jobs:
             --skip-nested --strict --format text > "$OUT/check.txt" || status=$?
           { echo '## Skills check'; echo '````text'; cat "$OUT/check.txt"; echo '````'; } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$status"
+      # GitHub shows at most 10 warnings per step, so only the skills the PR changes get one.
+      - name: Warnings on the skills a pull request changes (report only)
+        if: ${{ !cancelled() && steps.dokimi.outcome == 'success' && github.event_name == 'pull_request' }}
+        shell: bash
+        env:
+          OUT: ${{ steps.dokimi.outputs.out-dir }}
+        run: |
+          dokimi catalog check --root . --kind all --tasks-subdir evaluation/harbor/tasks \
+            --skip-nested --json > "$OUT/catalog-check.json" || true
+          mapfile -t dirs < <(git diff --name-only HEAD^1 HEAD -- skills/ | cut -d/ -f1-2 | sort -u)
+          if [ "${#dirs[@]}" -eq 0 ]; then exit 0; fi
+          dokimi report summary --format annotations -- "$OUT/catalog-check.json" \
+            | grep -F -f <(printf 'file=%s/\n' "${dirs[@]}") || true
       - name: Static plan, on a pull request for the skills it touches (report only)
         if: ${{ !cancelled() && steps.dokimi.outcome == 'success' }}
         shell: bash
