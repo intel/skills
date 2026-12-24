@@ -162,6 +162,30 @@ before any suite claims it, which is the whole point of writing one.
 Last local run: 2026-08-22, Harbor 0.20.0, Ubuntu 24.04 x86_64 with no GPU —
 5 trials, 0 exceptions, every reward 1.0.
 
+## Paid comparison on a schedule
+
+`.github/workflows/harbor-scored.yml` runs the three-arm comparison below on the default branch
+on Monday and Thursday at 06:17 UTC. It covers every suite that has implemented tasks, and runs
+the no-skill arm against the skill as it is on main. Nothing starts it by hand, and no pull request
+triggers it: a pull request gets only the free `Harbor oracle smoke` check. The result is the
+step summary and the `harbor-scored-reports` artifact.
+
+- **Who runs it.** Only the schedule. The job runs in the `harbor-scored` environment, which
+  allows the default branch only and has no reviewers.
+- **Worst-case guard.** Before any trial, the run counts the trials (implemented tasks × 2 arms ×
+  attempts) and multiplies by the per-trial cap. It refuses to start when that exceeds
+  `HARBOR_SCORED_MAX_USD_PER_RUN` (default $50: 16 tasks × 2 arms × 3 attempts × $0.50 is $48).
+- **Cost cap.** `--max-budget-usd` (`HARBOR_SCORED_MAX_USD_PER_TRIAL`, default $0.50) is passed to
+  every arm as harbor's `max_budget_usd`. It is a safety stop: harbor records a trial that reaches
+  it as an agent error, so the comparison reports the delta as unusable rather than as a miss.
+  On Haiku 4.5 (2026-12-18) a trial cost $0.07 on average and a long esimd trial $0.25, so
+  $0.25 stopped two of them; a trial can also end slightly above the cap.
+- **Settings.** The environment holds the secret `AWS_BEARER_TOKEN_BEDROCK`, the Bedrock key of the
+  account that pays. Repository variables: `AWS_REGION` and `HARBOR_SCORED_MODEL` (required), and
+  optionally `HARBOR_SCORED_ATTEMPTS` (default 3), `HARBOR_SCORED_MAX_USD_PER_TRIAL` and
+  `HARBOR_SCORED_MAX_USD_PER_RUN`. Without the key, the region or the model, the run is skipped.
+- **Runners.** `ubuntu-latest` only.
+
 ## The three scored arms
 
 | Arm | What the agent gets |
