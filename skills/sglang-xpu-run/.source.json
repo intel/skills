@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/intel/gpu-ai-skills",
   "path": "plugins/intel-gpu-ai-skills/skills/sglang-xpu-run",
-  "commit": "25f6cae233374bf3df421a41017bd557141598cf",
+  "commit": "dde0c45f41bbcf2505f886df0c7f11849437a0b3",
   "license": "Apache-2.0"
 }
