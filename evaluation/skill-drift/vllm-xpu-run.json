@@ -1,0 +1,27 @@
+{
+  "schema_version": "skill_drift_spec.v1",
+  "baseline": "latest",
+  "targets": {
+    "latest": {
+      "version": "latest",
+      "environment": "Docker Hub public registry",
+      "sources": {
+        "docker-hub": {
+          "location": "https://hub.docker.com/v2/repositories/vllm/vllm-openai-xpu/tags/latest"
+        }
+      }
+    }
+  },
+  "claims": {
+    "upstream-image-published": {
+      "path": "SKILL.md",
+      "statement": "Docker Hub publishes the vllm/vllm-openai-xpu:latest tag.",
+      "quote": "Use the official upstream `vllm/vllm-openai-xpu:latest` image.",
+      "dependency": "unguarded",
+      "check": {
+        "source": "docker-hub",
+        "http_exists": true
+      }
+    }
+  }
+}
