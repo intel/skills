@@ -47,6 +47,8 @@ import json
 import sys
 from pathlib import Path
 
+from skill_paths import REPO_ROOT, discover_skill_dirs, skill_relpath
+
 SCHEMA = (
     "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/"
     "sarif-2.1/schema/sarif-schema-2.1.0.json"
@@ -59,9 +61,14 @@ def merge(input_dir: Path) -> tuple[dict, list[dict], set[str]]:
     rules: dict[str, dict] = {}
     results: list[dict] = []
     parsed: set[str] = set()
+    skill_relpaths = {
+        name: skill_relpath(skill_dir, REPO_ROOT)
+        for name, skill_dir in discover_skill_dirs(REPO_ROOT).items()
+    }
 
     for path in sorted(input_dir.rglob("*.sarif")):
         skill = path.stem
+        rel_prefix = skill_relpaths.get(skill, f"skills/{skill}")
         try:
             run = json.loads(path.read_text(encoding="utf-8"))["runs"][0]
         except (json.JSONDecodeError, KeyError, IndexError, OSError) as exc:
@@ -79,7 +86,7 @@ def merge(input_dir: Path) -> tuple[dict, list[dict], set[str]]:
                     location.get("physicalLocation", {}).get("artifactLocation", {})
                 )
                 if "uri" in artifact:
-                    artifact["uri"] = f"skills/{skill}/{artifact['uri']}"
+                    artifact["uri"] = f"{rel_prefix}/{artifact['uri']}"
             results.append(result)
 
     driver = dict(driver)

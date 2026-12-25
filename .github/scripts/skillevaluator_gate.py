@@ -75,6 +75,8 @@ from typing import Any
 
 import yaml
 
+from skill_paths import discover_skill_dirs, skill_relpath
+
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_BASELINE = REPO_ROOT / ".skillevaluator-baseline.yaml"
 DEFAULT_SKILLS_DIR = REPO_ROOT / "skills"
@@ -155,7 +157,7 @@ def load_baseline(path: Path, skills_on_disk: list[str]) -> list[Entry]:
                 if GLOB_CHARS & set(name):
                     raise ValueError(f"{where} scope {name!r} is a pattern; list skill names")
                 if name not in skills_on_disk:
-                    raise ValueError(f"{where} scope {name!r} is not a skill under skills/")
+                    raise ValueError(f"{where} scope {name!r} is not a skill under skills/ or plugins/*/skills/")
             patterns = {k: str(raw[k]) for k in (*keys, *optional[section]) if k in raw}
             entries.append(Entry(section, index, patterns, skills, reason))
     return entries
@@ -248,6 +250,7 @@ def accept_or_fail(verdict: Verdict, entry: Entry | None, text: str) -> bool:
 def gate_findings(
     verdict: Verdict, gated: list[dict[str, Any]], scoped: list[Entry], skill: str, skill_dir: Path
 ) -> None:
+    rel_prefix = skill_relpath(skill_dir, REPO_ROOT)
     for finding in gated:
         check = f"{finding.get('category', '')}.{finding.get('check_name', '')}"
         path = relative_path(finding.get("file_path") or "", skill_dir)
@@ -255,7 +258,7 @@ def gate_findings(
         where = f"{path}:{finding.get('line_number')}" if finding.get("line_number") else path
         text = f"[{finding['severity'].upper()}] {check} {where}: {message}"
         if not accept_or_fail(verdict, match_finding(scoped, check, path, message), text):
-            annotate_error(skill, finding, path, check, message)
+            annotate_error(skill, finding, path, check, message, skill_rel=rel_prefix)
 
 
 def gate_incomplete(
@@ -346,10 +349,19 @@ def gate_stale(verdict: Verdict, scoped: list[Entry], skill: str) -> None:
             )
 
 
-def annotate_error(skill: str, finding: dict[str, Any], path: str, check: str, message: str) -> None:
+def annotate_error(
+    skill: str,
+    finding: dict[str, Any],
+    path: str,
+    check: str,
+    message: str,
+    *,
+    skill_rel: str | None = None,
+) -> None:
     if not ANNOTATE:
         return
-    location = f"file=skills/{skill}/{path}" if path else ""
+    prefix = skill_rel or f"skills/{skill}"
+    location = f"file={prefix}/{path}" if path else ""
     if location and finding.get("line_number"):
         location += f",line={finding['line_number']}"
     title = f"SkillEvaluator {check}"
@@ -543,22 +555,22 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     ANNOTATE = args.annotate
 
-    skills_dir = args.skills_dir.resolve()
-    on_disk = sorted(p.name for p in skills_dir.iterdir() if (p / "SKILL.md").is_file())
+    skill_dirs = discover_skill_dirs(REPO_ROOT, args.skills_dir)
+    on_disk = sorted(skill_dirs.keys())
     try:
         entries = load_baseline(args.baseline, on_disk)
     except ValueError as exc:
         print(f"::error title=SkillEvaluator baseline::{exc}" if ANNOTATE else f"error: {exc}", file=sys.stderr)
         return 2
     if args.check_baseline:
-        print(f"baseline ok: {len(entries)} entries, every scope names a skill under skills/")
+        print(f"baseline ok: {len(entries)} entries, every scope names a skill under skills/ or plugins/*/skills/")
         return 0
 
     if not args.report_dir or not args.skill:
         parser.error("--report-dir and --skill are required unless --check-baseline is given")
-    skill_dir = skills_dir / args.skill
-    if not (skill_dir / "SKILL.md").is_file():
-        print(f"error: {skill_dir} is not a skill", file=sys.stderr)
+    skill_dir = skill_dirs.get(args.skill)
+    if skill_dir is None or not (skill_dir / "SKILL.md").is_file():
+        print(f"error: {args.skill!r} is not a skill under {args.skills_dir} or plugins/*/skills/", file=sys.stderr)
         return 2
 
     try:

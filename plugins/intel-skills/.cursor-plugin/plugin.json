@@ -1,0 +1,47 @@
+{
+  "name": "intel-skills",
+  "displayName": "Intel Skills",
+  "version": "0.1.0",
+  "description": "Find the right Intel skill for Intel GPUs (Arc, Arc Pro, Battlemage, Core Ultra, XPU), AI model serving and inference, CUDA-to-XPU migration, dpnp, oneMKL, oneTBB, and Linux/x86 CPU performance optimization.",
+  "author": {
+    "name": "Intel"
+  },
+  "homepage": "https://intel.github.io/skills/",
+  "repository": "https://github.com/intel/skills",
+  "license": "Apache-2.0",
+  "logo": "assets/logo.png",
+  "keywords": [
+    "intel",
+    "skills",
+    "skill-finder",
+    "xpu",
+    "arc",
+    "battlemage",
+    "gpu",
+    "openvino",
+    "vllm",
+    "sglang",
+    "pytorch",
+    "llamacpp",
+    "dpnp",
+    "onemkl",
+    "onetbb",
+    "sycl",
+    "level-zero",
+    "linux-perf",
+    "x86"
+  ],
+  "category": "developer-tools",
+  "tags": [
+    "intel",
+    "skills",
+    "xpu",
+    "gpu",
+    "cpu",
+    "ai",
+    "inference",
+    "performance"
+  ],
+  "skills": "./skills",
+  "commands": "./commands"
+}

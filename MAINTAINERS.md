@@ -19,6 +19,8 @@ If you are contributing a skill, you do not need this file.
 | `skills/<name>/.source.json` | present when the skill was imported: upstream repo, path, commit |
 | `skills.yaml` | the catalog. Maintainer, status, and the optional Intel product fields |
 | `skills.sh.json` | the bundles the catalog is grouped into on the skills.sh page |
+| `.cursor-plugin/` | Cursor plugin marketplace manifest indexing plugins under `plugins/` |
+| `plugins/` | Cursor plugins (such as `intel-skills` with `intel-skill-finder` and `/find-intel-skill`) |
 | `evaluation/harbor/` | the task suites, the runner config, and the suite policy |
 | `templates/` | starting points: `SKILL.template.md`, `task_example.md`, `evals.json`, `perf/` |
 | `schemas/` | JSON Schema for the files that have one |

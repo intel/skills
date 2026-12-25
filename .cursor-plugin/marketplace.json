@@ -1,0 +1,17 @@
+{
+  "name": "intel-official",
+  "owner": {
+    "name": "Intel"
+  },
+  "metadata": {
+    "description": "Official Intel plugin marketplace — install curated Intel plugins and skills from the intel/skills catalog.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "intel-skills",
+      "source": "plugins/intel-skills",
+      "description": "Find the right Intel skill for Intel GPUs (Arc, Arc Pro, Battlemage, Core Ultra, XPU), AI model serving and inference, CUDA-to-XPU migration, dpnp, oneMKL, oneTBB, and Linux/x86 CPU performance optimization."
+    }
+  ]
+}

@@ -43,6 +43,11 @@ instead. Check your agent's own documentation for the directory it reads.
 A pinned, offline, byte-verifiable install path also exists, for controlled environments:
 [Reproducible and offline installation](#reproducible-and-offline-installation).
 
+Using Cursor and want on-demand discovery instead of browsing up front? Install the
+[`intel-skills` Cursor plugin](plugins/intel-skills/README.md), which bundles
+`intel-skill-finder` and `/find-intel-skill` to look up matching skills from the live
+catalog and install them only with your approval.
+
 ## Using what you installed
 
 Describe the task in your own words and start a new session. The agent reads each installed

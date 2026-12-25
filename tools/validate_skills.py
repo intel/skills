@@ -483,8 +483,17 @@ def split_frontmatter(text: str, where: str, report: Report) -> tuple[dict, str]
     return data, body
 
 
+def skill_md_where(skill_dir: Path) -> str:
+    """Repo-relative path to SKILL.md, falling back to skills/<name>/SKILL.md."""
+    try:
+        rel = skill_dir.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+        return f"{rel}/SKILL.md"
+    except ValueError:
+        return f"skills/{skill_dir.name}/SKILL.md"
+
+
 def check_frontmatter(front: dict, skill_dir: Path, report: Report) -> str:
-    where = f"skills/{skill_dir.name}/SKILL.md"
+    where = skill_md_where(skill_dir)
 
     # Two keys are required — the two the agentskills.io spec requires. A key beyond
     # them is passed through untouched: the spec is the floor for what a loader reads,
@@ -556,7 +565,7 @@ def shipped_files(skill_dir: Path) -> list[Path]:
 
 
 def check_paths(body: str, skill_dir: Path, report: Report) -> None:
-    where = f"skills/{skill_dir.name}/SKILL.md"
+    where = skill_md_where(skill_dir)
 
     mentioned = {m.rstrip(".,;:)`") for m in MENTION_RE.findall(body)}
     for rel in sorted(mentioned):
@@ -616,7 +625,10 @@ def check_content_safety(skill_dir: Path, report: Report) -> None:
     for path in shipped_files(skill_dir):
         if path.suffix.lower() not in CONTENT_SCAN_SUFFIXES:
             continue
-        where = path.relative_to(REPO_ROOT).as_posix()
+        try:
+            where = path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+        except ValueError:
+            where = f"skills/{skill_dir.name}/{path.relative_to(skill_dir).as_posix()}"
         text = path.read_text(encoding="utf-8", errors="replace")
         for content_id, pattern, why in DANGEROUS_CONTENT:
             match = pattern.search(text)
@@ -781,7 +793,7 @@ def check_links(
 
 
 def check_length(text: str, skill_dir: Path, report: Report) -> None:
-    where = f"skills/{skill_dir.name}/SKILL.md"
+    where = skill_md_where(skill_dir)
     lines = len(text.splitlines())
     if lines > LINES_FAIL:
         report.error(f"{where}: {lines} lines exceeds the {LINES_FAIL}-line limit")
@@ -1707,7 +1719,13 @@ def check_task_dir(
 # The repository's own documentation, as opposed to the skills it publishes. Globbed
 # rather than listed so a new top-level guide or eval task is covered without an
 # edit here; skills/ is left out because the per-skill loop above already has it.
-DOC_GLOBS = ("*.md", ".github/*.md", "templates/**/*.md", "evaluation/**/*.md")
+DOC_GLOBS = (
+    "*.md",
+    ".github/*.md",
+    "templates/**/*.md",
+    "evaluation/**/*.md",
+    "plugins/**/*.md",
+)
 
 
 def doc_files() -> list[Path]:
@@ -1802,8 +1820,8 @@ def main() -> int:
         "--docs",
         action="store_true",
         help="with --check-links, also resolve the http(s) links in the repository's "
-        "own markdown outside skills/: README, CONTRIBUTING, MAINTAINERS, templates/ "
-        "and evaluation/. Run weekly by link-rot.yml rather than on every PR.",
+        "own markdown outside skills/: README, CONTRIBUTING, MAINTAINERS, templates/, "
+        "evaluation/, and plugins/. Run weekly by link-rot.yml rather than on every PR.",
     )
     args = parser.parse_args()
     if args.self_test:

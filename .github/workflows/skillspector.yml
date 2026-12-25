@@ -41,8 +41,10 @@ on:
     # that isn't a skill forces a full re-scan of every skill when it changes.
     paths:
       - "skills/**"
+      - "plugins/*/skills/**"
       - ".github/workflows/skillspector.yml"
       - ".github/scripts/changed_skills.py"
+      - ".github/scripts/skill_paths.py"
       - ".github/scripts/skillspector_baseline.py"
       - ".github/scripts/skillspector_gate.py"
       - ".github/scripts/skillspector_sarif.py"
@@ -194,9 +196,11 @@ jobs:
           set -uo pipefail
           mkdir -p reports sarif
 
+          SKILL_DIR="$(uv run .github/scripts/skill_paths.py --resolve "$SKILL")" || exit 1
+
           uvx --python 3.12 \
             --from "git+https://github.com/NVIDIA/skillspector.git@${SKILLSPECTOR_COMMIT}" \
-            skillspector scan "skills/${SKILL}" \
+            skillspector scan "${SKILL_DIR}" \
               --no-llm --format json --baseline baseline.yaml \
               --output "reports/${SKILL}.json"
           scan_code=$?
@@ -222,7 +226,7 @@ jobs:
           if [ "$WANT_SARIF" = "true" ]; then
             uvx --python 3.12 \
               --from "git+https://github.com/NVIDIA/skillspector.git@${SKILLSPECTOR_COMMIT}" \
-              skillspector scan "skills/${SKILL}" \
+              skillspector scan "${SKILL_DIR}" \
                 --no-llm --format sarif --baseline baseline.yaml \
                 --output "sarif/${SKILL}.sarif" \
               || echo "::warning title=SkillSpector SARIF::The SARIF pass for '${SKILL}' did not produce a file."
