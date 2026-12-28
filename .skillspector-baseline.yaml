@@ -126,6 +126,11 @@ rules:
       - "xpu-runtime-preflight"
       - "xpu-system-setup"
     reason: "POLICY: elevation is the subject of these skills - driver install, perf_event_paranoid, cgroup limits - and each documents that it needs sudo"
+  # vtune-lite names sudo for the opposite reason: so the agent knows what to leave to the
+  # user. Kept apart from the list above, whose skills do elevate.
+  - id: "PE2"
+    skills: ["vtune-lite"]
+    reason: "POLICY: sudo is named only in what the agent asks the user to run (the GPU counter sysctl, dmesg); the skill tells the agent not to change the setting itself and not to run vtune-lite as root"
   - id: "TM2"
     skills: ["linux-perf", "xpu-system-setup"]
     message: "*sudo*"
@@ -177,6 +182,12 @@ rules:
     skills: ["phoronix-test-suite", "xpu-deploy-plan"]
     message: "*mkdir -p*"
     reason: "POLICY: creating an output directory is not cross-session persistence"
+  # nohup here is not persistence either: it keeps a profiled application alive for one
+  # named session, and the same procedure stops the session and ends the application.
+  - id: "RA2"
+    skills: ["vtune-lite"]
+    message: "*nohup*"
+    reason: "POLICY: nohup runs the profiled application for one named session that the same procedure stops and ends; nothing is left running or scheduled"
 
   # LP3 — no declared permission manifest. There is no permissions field to declare:
   # the agentskills.io frontmatter spec has name and description, and this repository
