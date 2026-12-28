@@ -1,6 +1,6 @@
 ---
 name: vtune-lite
-description: Runs vtune-lite and reads its result files. Use it to profile, trace or explain the performance of an Intel® GPU application (oneAPI, SYCL, Level Zero, OpenCL, OpenMP offload, PyTorch XPU, oneCCL or MPI) locally, on Windows or on a remote GPU host over ssh. Also use it to read vtune-lite results (slow kernels, an idle GPU, host-device synchronization, hardware counters, EU stalls, register spills).
+description: Runs vtune-lite and reads its result files. Use it to profile, trace or explain the performance of an Intel® GPU application (oneAPI, SYCL, Level Zero, OpenCL, OpenMP offload, PyTorch XPU, oneCCL or MPI) locally, on Windows or on a remote GPU host over ssh. Also use it to read vtune-lite results (slow kernels, an idle GPU, host-device synchronization, hardware counters, EU stalls, register spills). Not for PyTorch-level questions such as which op is slow (use torch-xpu-profile, or vllm-xpu-profile for a running vLLM server), and not for building or running unitrace (use xpu-profile-unitrace).
 ---
 
 # vtune-lite
