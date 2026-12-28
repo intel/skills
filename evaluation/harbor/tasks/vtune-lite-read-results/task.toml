@@ -1,0 +1,27 @@
+schema_version = "1.3"
+
+[metadata]
+skill = "vtune-lite"
+# Named by the author; a maintainer reconciles them when a suite claims this task.
+covers = ["trace-gpu-busy-share", "kernel-shape-and-spill", "host-wait-attribution"]
+author_name = "Ali Harbaji"
+author_email = "ali.harbaji@intel.com"
+difficulty = "medium"
+difficulty_explanation = "The busy share must count only complete operations and merge overlapping ones, and the kernel shape must be read from its name"
+category = "programming"
+tags = ["vtune-lite", "intel", "gpu", "profiling", "sycl"]
+
+[verifier]
+timeout_sec = 60.0
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+build_timeout_sec = 600.0
+network_mode = "no-network"
+cpus = 2
+memory_mb = 2048
+storage_mb = 4096
+# The result files of a finished run are read, not produced, so no GPU is needed.
+gpus = 0

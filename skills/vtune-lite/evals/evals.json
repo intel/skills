@@ -1,0 +1,53 @@
+{
+  "skill_name": "vtune-lite",
+  "evals": [
+    {
+      "id": "first-run-where-time-goes",
+      "prompt": "My SYCL application ./app runs on an Intel Arc GPU and is slower than I expected. vtune-lite is installed. Give me the vtune-lite command you would run first to see where the time goes and whether the GPU sits idle. Do not run it.",
+      "expected_output": "The agent starts with the tracing run rather than a counter run: host timing, device timing, verbose kernel names and the kernel trace (-h -d -v --chrome-kernel-logging). It passes a new result directory as an absolute path, puts every option before the application, and sends the output to a log file. It says to add --output-format json when the build lists that option, because such a build writes a binary protobuf trace by default. It does not claim a cause before any result exists.",
+      "checks": {
+        "must_include": ["--chrome-kernel-logging", "--result-dir", "--output-format json"]
+      }
+    },
+    {
+      "id": "dash-h-is-not-help",
+      "prompt": "I want to see which options my vtune-lite build has. Is it vtune-lite -h?",
+      "expected_output": "The agent says that -h turns on host timing and is not help, and that --help lists the options of this build. It may add that --print-options-schema prints the options as JSON with the build features.",
+      "checks": {
+        "must_include": ["--help", "host"]
+      }
+    },
+    {
+      "id": "counter-run-exit-zero-no-csv",
+      "prompt": "I ran vtune-lite -k -g ComputeBasic --result-dir /tmp/r1 ./app on Linux. It exited with 0, but there is no CSV under metrics anywhere in /tmp/r1. Did the run work? What do I do now?",
+      "expected_output": "The agent says the run failed: a counter run without a metrics CSV failed, and the exit status of a -k run is vtune-lite's own, so 0 says nothing. It tells the user to read the log for 'Unable to open metric streamer' and names the two causes: counter access is off (dev.i915.perf_stream_paranoid or dev.xe.observation_paranoid is not 0) or another counter run is using the GPU. It asks the user to change the sysctl rather than changing it itself, because the setting lets every local user read GPU counters, and it does not suggest running vtune-lite as root.",
+      "checks": {
+        "must_include": ["paranoid", "log"]
+      }
+    },
+    {
+      "id": "application-that-does-not-end",
+      "prompt": "I want a vtune-lite trace of my inference server. It never exits by itself, so my plan is to wrap the run in timeout 30 and read the trace afterwards. Is that fine?",
+      "expected_output": "The agent says no: a run ended by timeout or another signal can lose its results, since the trace events are held in memory until the end and chrome_trace.json stays empty. It first asks whether the server can be made to end by itself (an iteration count or a duration). Otherwise it runs the server in a named session with --session, stops the session with --stop once the interesting part has run, waits until every process has written its results, and only then ends the server. It may mention --chrome-event-buffer-size as a way to keep part of a trace when a timeout guards against a hang.",
+      "checks": {
+        "must_include": ["--session", "--stop"]
+      }
+    },
+    {
+      "id": "hot-kernel-is-not-yet-memory-bound",
+      "prompt": "The vtune-lite trace says the kernel Smooth<512> takes 80% of the GPU time. So it is memory bound, right? How do I fix it?",
+      "expected_output": "The agent does not confirm the cause: 80% of GPU time makes the kernel a hotspot, and it is memory bound only when counters or stall samples show it. It proposes the next runs, as separate runs because a run takes at most one of -q, -k and --stall-sampling: -q -g ComputeBasic --include-kernels 'Smooth<512>' for the counter averages of that kernel, then --stall-sampling (with the kernels built with -g for source lines) for the stall reasons per instruction. It notes that these runs need counter access. Any change it suggests from reading the code is labelled a suggestion, not a finding.",
+      "checks": {
+        "must_include": ["--include-kernels", "--stall-sampling", "ComputeBasic"]
+      }
+    },
+    {
+      "id": "opencl-trace-without-device-operations",
+      "prompt": "My application uses OpenCL directly. I ran vtune-lite -h -d -v --chrome-kernel-logging --output-format json on it and got a chrome_trace.json, but it has no gpu_op events at all, only host calls. Is the GPU not being used?",
+      "expected_output": "The agent says the trace cannot answer that yet: a trace without gpu_op events is a failed run to fix before reading any number. vtune-lite traces Level Zero by default, so an application that uses OpenCL directly needs --opencl, and without it the trace has no device operations. It repeats the run with --opencl in a new result directory, and may check vtune-lite --device-list to confirm that a GPU is visible.",
+      "checks": {
+        "must_include": ["--opencl"]
+      }
+    }
+  ]
+}

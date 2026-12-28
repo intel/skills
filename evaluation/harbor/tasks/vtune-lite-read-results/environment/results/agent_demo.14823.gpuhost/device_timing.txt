@@ -1,0 +1,30 @@
+
+=== Device Timing Summary ===
+
+                Total Execution Time (ns):            200684158
+    Total Device Time for L0 backend (ns):             53924208
+
+== L0 Backend ==
+
+                                                                                                                               Kernel,        Calls,            Time (ns),     Time (%),         Average (ns),             Min (ns),             Max (ns)
+                                                                                       "Smooth<512>[SIMD16 {2048; 1; 1} {512; 1; 1}]",           20,             42685200,    79.157768,              2134260,              1587291,              2728750
+                                                                                        "zeCommandListAppendMemoryCopy(M2D)[4194304]",           20,              6943116,    12.875694,               347155,               309062,               948229
+                                                                                       "main::Scale[SIMD32 {262144; 1; 1} {4; 1; 1}]",           20,              3414263,     6.331596,               170713,               112187,               235208
+                                                                                       "Accumulate[SIMD32 {1024; 1; 1} {1024; 1; 1}]",           40,               589146,     1.092545,                14728,                 8333,                23333
+                                                                                        "main::Offset[SIMD32 {4; 1; 1} {1024; 1; 1}]",          320,               275557,     0.511008,                  861,                  520,                 1562
+"sycl::_V1::handler::fill<float>(void*, float const&, unsigned long)::{lambda(sycl::_V1::id<1>)#1}[SIMD32 {1024; 1; 1} {1024; 1; 1}]",            1,                13958,     0.025884,                13958,                13958,                13958
+                                                                                              "zeCommandListAppendMemoryCopy(D2M)[4]",            1,                 1927,     0.003574,                 1927,                 1927,                 1927
+   "sycl::_V1::handler::fill<float>(void*, float const&, unsigned long)::{lambda(sycl::_V1::id<1>)#1}[SIMD32 {4; 1; 1} {1024; 1; 1}]",            1,                 1041,     0.001930,                 1041,                 1041,                 1041
+
+
+=== Kernel Properties ===
+
+                                                                                                                               Kernel, Compiled, SIMD, Number of Arguments, SLM Per Work Group, Private Memory Per Thread, Spill Memory Per Thread, Register File Size Per Thread
+                                                                                       "Smooth<512>[SIMD16 {2048; 1; 1} {512; 1; 1}]",      JIT,   16,                   2,                  0,                         0,                    8768,                           128
+                                                                                       "main::Scale[SIMD32 {262144; 1; 1} {4; 1; 1}]",      JIT,   32,                   1,                  0,                         0,                       0,                           128
+                                                                                       "Accumulate[SIMD32 {1024; 1; 1} {1024; 1; 1}]",      JIT,   32,                   2,                  0,                         0,                       0,                           128
+                                                                                        "main::Offset[SIMD32 {4; 1; 1} {1024; 1; 1}]",      JIT,   32,                   2,                  0,                         0,                       0,                           128
+"sycl::_V1::handler::fill<float>(void*, float const&, unsigned long)::{lambda(sycl::_V1::id<1>)#1}[SIMD32 {1024; 1; 1} {1024; 1; 1}]",      JIT,   32,                   2,                  0,                         0,                       0,                           128
+   "sycl::_V1::handler::fill<float>(void*, float const&, unsigned long)::{lambda(sycl::_V1::id<1>)#1}[SIMD32 {4; 1; 1} {1024; 1; 1}]",      JIT,   32,                   2,                  0,                         0,                       0,                           128
+
+

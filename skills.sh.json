@@ -26,6 +26,7 @@
         "torch-xpu-profile",
         "vllm-xpu-profile",
         "xpu-profile-unitrace",
+        "vtune-lite",
         "cuda-to-xpu-migration",
         "xpu-port"
       ]

@@ -503,3 +503,10 @@
   maintainer: "benjaminum"
   intel-products: "Intel GPU"
   intel-hw-class: "gpu"
+
+# Written here. Running Intel VTune Lite (vtune-lite, formerly unitrace) on an Intel GPU
+# application and reading its result files.
+- name: vtune-lite
+  maintainer: "aliharbaji"
+  intel-products: "Intel GPU, VTune Lite"
+  intel-hw-class: "gpu"

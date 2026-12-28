@@ -1,0 +1,8 @@
+{ "vtune-lite version": "2.4.1 ()",
+  "app": "/home/user/agent_demo/agent_demo",
+  "vtune_lite_args": ["-h", "-d", "-v", "--chrome-kernel-logging", "--output-format", "json", "--result-dir", "skill_start"],
+  "app_args": [],
+  "Host": "gpuhost",
+  "device": { "name": "Intel(R) Arc(TM) B580 Graphics", "pci_id": "0xE20B" },
+  "pid": "14823"
+}
