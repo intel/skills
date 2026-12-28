@@ -1,0 +1,49 @@
+
+=== API Timing Summary ===
+
+             Total Execution Time (ns):            200684158
+    Total API Time for L0 backend (ns):             76858609
+
+== L0 Backend ==
+
+                                    Function,        Calls,            Time (ns),      Time (%),         Average (ns),             Min (ns),             Max (ns)
+                      zeEventHostSynchronize,          321,             48891175,     63.611843,               152308,                 1450,              3088447
+               zeCommandListAppendMemoryCopy,           21,              8779302,     11.422666,               418062,                69219,              2281364
+zeCommandListAppendLaunchKernelWithArguments,          402,              6355407,      8.268959,                15809,                 1471,              4810120
+                 zeContextMakeMemoryResident,            6,              4833766,      6.289167,               805627,                 1308,              4011490
+                zeCommandListCreateImmediate,            1,              4610959,      5.999275,              4610959,              4610959,              4610959
+                              zeModuleCreate,            1,              1257631,      1.636292,              1257631,              1257631,              1257631
+                            zeMemAllocShared,            4,               844383,      1.098619,               211095,               183935,               266477
+                            zeMemAllocDevice,            6,               417972,      0.543819,                69662,                 1124,               108792
+                              zeMemAllocHost,            2,               345880,      0.450021,               172940,                  927,               344953
+                                zeMemFreeExt,            8,               277761,      0.361392,                34720,                  793,               104160
+              zeDriverGetExtensionProperties,           14,                81082,      0.105495,                 5791,                  266,                13485
+                    zeKernelSuggestGroupSize,          382,                25497,      0.033174,                   66,                   44,                 1169
+                              zeKernelCreate,            5,                23602,      0.030708,                 4720,                  969,                12129
+                 zexCounterBasedEventCreate2,           64,                23291,      0.030304,                  363,                  104,                15485
+                               zeInitDrivers,            5,                16128,      0.020984,                 3225,                  440,                13548
+                zeCommandListHostSynchronize,           21,                13454,      0.017505,                  640,                  220,                 7676
+                                 zeDriverGet,           20,                13033,      0.016957,                  651,                   32,                11606
+                       zeDeviceGetProperties,           12,                12026,      0.015647,                 1002,                  209,                 4357
+                        zeKernelSetGroupSize,          402,                10903,      0.014186,                   27,                   20,                  332
+                  zeDeviceGetImageProperties,            1,                 8358,      0.010875,                 8358,                 8358,                 8358
+         zeDriverGetExtensionFunctionAddress,            6,                 3813,      0.004961,                  635,                  128,                 1337
+                         zeDeviceSynchronize,            1,                 2509,      0.003264,                 2509,                 2509,                 2509
+                                 zeDeviceGet,           22,                 1898,      0.002469,                   86,                   25,                  410
+                     zeMemGetAllocProperties,            8,                 1459,      0.001898,                  182,                   72,                  459
+                 zeDeviceGetModuleProperties,            1,                 1177,      0.001531,                 1177,                 1177,                 1177
+                             zeKernelGetName,           10,                 1041,      0.001354,                  104,                   40,                  304
+                  zeDeviceGetCacheProperties,            6,                  723,      0.000941,                  120,                   49,                  321
+           zeDeviceGetMemoryAccessProperties,            1,                  675,      0.000878,                  675,                  675,                  675
+      zeDeviceGetCommandQueueGroupProperties,            2,                  497,      0.000647,                  248,                  208,                  289
+                       zeModuleGetProperties,            1,                  489,      0.000636,                  489,                  489,                  489
+                       zeDeviceGetRootDevice,            9,                  470,      0.000612,                   52,                   25,                  201
+                       zeKernelGetProperties,            5,                  447,      0.000582,                   89,                   41,                  128
+                   zeKernelSetIndirectAccess,            5,                  421,      0.000548,                   84,                   23,                  190
+                       zeDriverGetProperties,            3,                  415,      0.000540,                  138,                   32,                  347
+                       zeDeviceGetSubDevices,            3,                  344,      0.000448,                  114,                   32,                  268
+                zeDeviceGetComputeProperties,            1,                  313,      0.000407,                  313,                  313,                  313
+                   zeDriverGetDefaultContext,            1,                  206,      0.000268,                  206,                  206,                  206
+                       zeDriverGetApiVersion,            1,                  102,      0.000133,                  102,                  102,                  102
+
+
